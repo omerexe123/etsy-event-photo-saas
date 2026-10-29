@@ -1,0 +1,67 @@
+export type PackageType = "newyear" | "wedding" | "corporate" | "mega_bundle";
+
+export interface LicenseItem {
+  id: string;
+  license_key: string;
+  package_type: PackageType;
+  is_used: boolean;
+  created_at: string;
+  used_at?: string | null;
+}
+
+export interface ThemeSettings {
+  primaryColor: string;
+  secondaryColor?: string;
+  tertiaryColor?: string;
+  backgroundColor: string;
+  textColor: string;
+  welcomeTitle: string;
+  welcomeMessage: string;
+  extraNote?: string;
+  eventDate?: string;
+  buttonColor: string;
+  buttonTextColor: string;
+  accentColor: string;
+  fontFamily: string;
+  backgroundType: "color" | "image";
+  backgroundImageUrl?: string;
+  backgroundBlur?: number; // Blur miktarı (0px - 20px arası)
+  paletteId?: string;
+  templateId?: string;
+}
+
+export interface EventItem {
+  id: string;
+  title: string;
+  slug: string;
+  admin_password?: string;
+  license_id?: string;
+  package_type: PackageType;
+  theme_settings: ThemeSettings;
+  created_at: string;
+  photos_count?: number;
+}
+
+export interface PhotoItem {
+  id: string;
+  event_id: string;
+  image_url: string;
+  uploader_name?: string | null;
+  caption?: string | null;
+  created_at: string;
+}
+
+export interface CreateEventInput {
+  title: string;
+  slug: string;
+  admin_password: string;
+  license_key: string;
+  event_date?: string;
+  extra_note?: string;
+  theme_settings?: Partial<ThemeSettings>;
+}
+
+export interface UpdateThemeInput {
+  theme_settings: ThemeSettings;
+  title?: string;
+}
