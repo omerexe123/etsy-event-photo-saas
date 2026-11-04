@@ -21,13 +21,26 @@ Modern, minimalist ve yüksek performanslı **Canlı Etkinlik ve Düğün Fotoğ
 
 ---
 
-## 🎟️ Etsy Lisans & Paket (Tier) Mimarisi
+## 🎟️ Etsy Lisans & Kademeli Paket (Tier) Mimarisi
 
-| Paket | Kod Örneği | Fotoğraf Limiti | Canlı Projeksiyon | Özel BG Yükleme | Şablonlar |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Yılbaşı Paketi** | `NY-2026-TEST` | 200 Fotoğraf | ❌ Kilitli | ❌ Kilitli | Yılbaşı & Gala Şablonları |
-| **Düğün Paketi** | `WED-2026-TEST` | Sınırsız | ✅ Aktif | ❌ Kilitli | Romantik & Düğün Şablonları |
-| **Mega Bundle VIP** | `MEGA-2026-TEST` | Sınırsız | ✅ Aktif | ✅ Aktif | **Tüm 14+ Şablon & Tüm Fontlar** |
+| Paket | Kod Örneği | Etsy Fiyatı | Fotoğraf Limiti | Canlı Projeksiyon | Özel BG | Karantina/Moderasyon |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Başlangıç & Parti** | `START-2026-TEST` | $5 - $7 | 50 Fotoğraf | ❌ Kilitli | ❌ Kilitli | ✅ Aktif (Ön Onay) |
+| **Yılbaşı Paketi** | `NY-2026-TEST` | $10 - $14 | 200 Fotoğraf | ❌ Kilitli | ❌ Kilitli | ✅ Aktif (Ön Onay) |
+| **Düğün Paketi** | `WED-2026-TEST` | $19 - $29 | Sınırsız | ✅ Aktif | ❌ Kilitli | ✅ Aktif (Ön Onay) |
+| **Kurumsal Paket** | `CORP-2026-TEST` | $39 - $49 | 1000 Fotoğraf | ✅ Aktif | ✅ Aktif | ✅ Aktif (Ön Onay) |
+| **Mega Bundle VIP** | `MEGA-2026-TEST` | $49 - $69 | Sınırsız | ✅ Aktif | ✅ Aktif | ✅ Aktif (Tüm Yetkiler) |
+
+---
+
+## ⚡ Sıfır Maliyet & Performans Mimarisi
+
+- 🚀 **Client-Side WebP Sıkıştırma (`imageOptimizer.ts`):** 15MB 4K/RAW fotoğraflar cihaz işlemcisinde ~150-350 KB WebP formatına indirgenerek ağa verilir. Yükleme süresi %90 kısalır; bant genişliği ve depolama faturası %95 azalır.
+- 🛡️ **Kötü Resimleri Engelleme & Moderasyon Karantinası:**
+  - **İstemci Tarafı Sezgisel Analiz:** Cilt tonu yoğunluğu yüksek (>%42) şüpheli NSFW içerikler otomatik olarak karantina bayrağıyla işaretlenir.
+  - **Ön Onay (Karantina) Modu:** Admin panelinden tek tıkla açılır. Açıkken fotoğraflar organizatör onaylamadan ne canlı misafir panosuna ne de dev projeksiyon ekranına düşer.
+  - **Yönetici Paneli Filtreleme:** Tek tıkla "Onayla", "Kaldır", "Sil" ve "Tümünü Onayla" aksiyonları.
+- 📉 **Bağlantı ve Polling Tasarrufu:** Sayfalar arka plana geçtiğinde (`document.hidden`) polling durdurulur; sunucu gereksiz isteklerden korunur.
 
 Her lisans tek kullanımlıktır ve etkinlik oluşturulduğunda atomik olarak `is_used = true` olarak işaretlenir.
 

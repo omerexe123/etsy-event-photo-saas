@@ -1,4 +1,4 @@
-export type PackageType = "newyear" | "wedding" | "corporate" | "mega_bundle";
+export type PackageType = "starter" | "newyear" | "wedding" | "corporate" | "mega_bundle";
 
 export interface LicenseItem {
   id: string;
@@ -28,6 +28,7 @@ export interface ThemeSettings {
   backgroundBlur?: number; // Blur miktarı (0px - 20px arası)
   paletteId?: string;
   templateId?: string;
+  requireModeration?: boolean; // Canlı duvara düşmeden önce admin onayı zorunlu mu?
 }
 
 export interface EventItem {
@@ -49,6 +50,8 @@ export interface PhotoItem {
   uploader_name?: string | null;
   caption?: string | null;
   created_at: string;
+  is_approved?: boolean;
+  is_flagged?: boolean;
 }
 
 export interface CreateEventInput {

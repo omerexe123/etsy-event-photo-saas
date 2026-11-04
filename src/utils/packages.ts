@@ -17,18 +17,33 @@ export interface PackageConfig {
 }
 
 export const PACKAGES: Record<PackageType, PackageConfig> = {
+  starter: {
+    id: "starter",
+    name: "Başlangıç & Parti Paketi (50 Foto)",
+    badge: "5$ Başlangıç Paketi",
+    badgeColor: "bg-emerald-500/10 text-emerald-700 border-emerald-200",
+    tagline: "Küçük aile buluşmaları, doğum günleri ve samimi kutlamalar için",
+    description: "50 fotoğraf yükleme kotası, anında QR kod ile misafir paylaşımı, hızlı ZIP indirme ve moderasyon koruması.",
+    photoLimit: 50,
+    canUploadCustomBg: true,
+    canLiveSlideshow: false,
+    canModerate: true,
+    allowedCategories: ["Doğum Günü", "Yılbaşı", "Gala & Parti"],
+    priceAnchor: "$5 - $7 (Etsy)",
+  },
   newyear: {
     id: "newyear",
     name: "Yılbaşı & Kutlama Paketi",
     badge: "Yılbaşı Paketi",
     badgeColor: "bg-red-500/10 text-red-700 border-red-200",
     tagline: "Yılbaşı partileri, eğlence ve kutlamalar için hazır şablonlar",
-    description: "Özel yılbaşı ve parti temaları, 200 fotoğraf yükleme kotası ve temel özelleştirme.",
+    description: "Özel yılbaşı ve parti temaları, 200 fotoğraf yükleme kotası, moderasyon ve temel özelleştirme.",
     photoLimit: 200,
-    canUploadCustomBg: false,
+    canUploadCustomBg: true,
     canLiveSlideshow: false,
-    canModerate: false,
+    canModerate: true,
     allowedCategories: ["Yılbaşı", "Gala & Parti"],
+    priceAnchor: "$10 - $14 (Etsy)",
   },
   wedding: {
     id: "wedding",
@@ -38,10 +53,11 @@ export const PACKAGES: Record<PackageType, PackageConfig> = {
     tagline: "Düğün, nişan ve kına geceleri için sınırsız anı toplama",
     description: "Romantik zarif fontlar, lüks renk paletleri, sınırsız fotoğraf yükleme ve Canlı Projeksiyon (Slideshow) modu.",
     photoLimit: null, // Sınırsız
-    canUploadCustomBg: false,
+    canUploadCustomBg: true,
     canLiveSlideshow: true,
     canModerate: true,
     allowedCategories: ["Düğün", "Nişan & Söz", "Kına & Bekarlığa Veda"],
+    priceAnchor: "$19 - $29 (Etsy)",
     allowedFonts: [
       "Playfair Display",
       "Cinzel",
@@ -57,16 +73,17 @@ export const PACKAGES: Record<PackageType, PackageConfig> = {
   },
   corporate: {
     id: "corporate",
-    name: "Kurumsal & Gala Paketi",
-    badge: "Kurumsal Paket",
-    badgeColor: "bg-blue-500/10 text-blue-700 border-blue-200",
-    tagline: "Şirket etkinlikleri, lansmanlar ve kurumsal galalar için",
-    description: "Kurumsal renkler, 1000 fotoğraf limiti, canlı projeksiyon ve moderasyon.",
+    name: "Kurumsal Etkinlik & Zirve Paketi",
+    badge: "Kurumsal Minimalist",
+    badgeColor: "bg-zinc-900/10 text-zinc-900 border-zinc-300",
+    tagline: "Kongre, lansman ve kurumsal şirket zirveleri için sade ve süslemesiz tasarım",
+    description: "Net beyaz zemin, tok siyah tipografi, sıfır süsleme, isteğe bağlı şirket görseli/arka planı yükleme, 1000 fotoğraf kotası ve canlı projeksiyon.",
     photoLimit: 1000,
     canUploadCustomBg: true,
     canLiveSlideshow: true,
     canModerate: true,
     allowedCategories: ["Gala & Parti", "Mezuniyet & Balo"],
+    priceAnchor: "$39 - $49 (Etsy)",
   },
   mega_bundle: {
     id: "mega_bundle",
@@ -80,6 +97,7 @@ export const PACKAGES: Record<PackageType, PackageConfig> = {
     canLiveSlideshow: true,
     canModerate: true,
     allowedCategories: ["all"],
+    priceAnchor: "$49 - $69 (Etsy)",
   },
 };
 
@@ -92,6 +110,8 @@ export function getPackageConfig(type: PackageType | undefined | null): PackageC
 
 // Test / Demo Lisans Anahtarları (Etsy entegrasyonu simülasyonu)
 export const DEMO_LICENSES: { key: string; package: PackageType; note: string }[] = [
+  { key: "START-2026-TEST", package: "starter", note: "Başlangıç Paketi (50 Foto Limit - 5$)" },
+  { key: "PARTY-2026-TEST", package: "starter", note: "Parti Paketi (50 Foto Limit - 5$)" },
   { key: "NY-2026-TEST", package: "newyear", note: "Yılbaşı Paketi (200 Foto Limit)" },
   { key: "WED-2026-TEST", package: "wedding", note: "Düğün Paketi (Sınırsız + Projeksiyon)" },
   { key: "MEGA-2026-TEST", package: "mega_bundle", note: "Mega Bundle (VIP - Tüm Yetkiler Açık)" },

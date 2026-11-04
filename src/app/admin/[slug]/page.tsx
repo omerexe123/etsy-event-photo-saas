@@ -6,6 +6,7 @@ import Footer from "@/components/Footer";
 import QrCodeCard from "@/components/QrCodeCard";
 import ThemeCustomizer from "@/components/ThemeCustomizer";
 import AdminGallery from "@/components/AdminGallery";
+import TableCardStudio from "@/components/TableCardStudio";
 import { EventItem, ThemeSettings } from "@/types";
 import { getPackageConfig } from "@/utils/packages";
 import {
@@ -19,6 +20,7 @@ import {
   Download,
   Tv,
   Sparkles,
+  Smartphone,
 } from "lucide-react";
 
 interface AdminPageProps {
@@ -35,9 +37,9 @@ export default function AdminPage({ params }: AdminPageProps) {
   const [authError, setAuthError] = useState("");
   const [event, setEvent] = useState<EventItem | null>(null);
 
-  const [activeTab, setActiveTab] = useState<"customization" | "qr_photos">(
-    "customization"
-  );
+  const [activeTab, setActiveTab] = useState<
+    "customization" | "qr_photos" | "card_studio"
+  >("customization");
 
   useEffect(() => {
     const cachedPassword = sessionStorage.getItem(`admin_auth_${slug}`);
@@ -173,9 +175,16 @@ export default function AdminPage({ params }: AdminPageProps) {
                 {event?.title}
               </h1>
               {event && (
-                <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${pkgConfig.badgeColor}`}>
-                  {pkgConfig.badge}
-                </span>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${pkgConfig.badgeColor}`}>
+                    {pkgConfig.badge}
+                  </span>
+                  {pkgConfig.photoLimit !== null && (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-100 text-zinc-700 border border-zinc-200">
+                      Kota: {pkgConfig.photoLimit} Fotoğraf
+                    </span>
+                  )}
+                </div>
               )}
             </div>
             <p className="text-xs text-zinc-400 font-mono">/e/{slug}</p>
@@ -194,6 +203,17 @@ export default function AdminPage({ params }: AdminPageProps) {
                 <span>Canlı Projeksiyon</span>
               </a>
             )}
+
+            <a
+              href={`/e/${slug}/card`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
+              title="Misafirler İçin Dijital Masa Kartı"
+            >
+              <Smartphone className="h-3.5 w-3.5 text-zinc-600" />
+              <span>Dijital Kart</span>
+            </a>
 
             <a
               href={`/e/${slug}`}
@@ -241,6 +261,18 @@ export default function AdminPage({ params }: AdminPageProps) {
           >
             QR Kod & Fotoğraflar
           </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("card_studio")}
+            className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+              activeTab === "card_studio"
+                ? "bg-zinc-900 text-white"
+                : "text-zinc-600 hover:text-black hover:bg-zinc-100"
+            }`}
+          >
+            Masa Kartı & Dijital Davetiye
+          </button>
         </div>
 
         {/* Sekme 1: Tasarım */}
@@ -261,6 +293,15 @@ export default function AdminPage({ params }: AdminPageProps) {
             <QrCodeCard slug={slug} title={event.title} />
             <AdminGallery slug={slug} adminPassword={password} />
           </div>
+        )}
+
+        {/* Sekme 3: Masa Kartı & Dijital Davetiye Stüdyosu */}
+        {activeTab === "card_studio" && event && (
+          <TableCardStudio
+            slug={slug}
+            initialTitle={event.title}
+            initialDate={new Date(event.created_at).toLocaleDateString("tr-TR")}
+          />
         )}
       </main>
 

@@ -5,7 +5,7 @@ import {
   getEventBySlugSqlite,
   getLicenseByKeySqlite,
 } from "@/utils/db/sqlite";
-import { DEFAULT_THEME, EVENT_TEMPLATES } from "@/utils/themePresets";
+import { getDefaultThemeForPackage } from "@/utils/themePresets";
 import { PackageType } from "@/types";
 
 const useSqlite = process.env.USE_SQLITE === "true";
@@ -48,26 +48,15 @@ export async function POST(request: Request) {
         );
       }
 
-      const existing = getEventBySlugSqlite(slug);
-      if (existing) {
-        return NextResponse.json(
-          { error: "Bu URL uzantısı (slug) zaten kullanımda. Lütfen başka bir tane seçin." },
-          { status: 409 }
-        );
+      let finalSlug = slug;
+      let counter = 2;
+      while (getEventBySlugSqlite(finalSlug)) {
+        finalSlug = `${slug}${counter}`;
+        counter++;
       }
 
-      // Pakete göre uygun varsayılan şablonu belirle
-      let baseTemplate = DEFAULT_THEME;
-      if (license.package_type === "newyear") {
-        const nyTemplate = EVENT_TEMPLATES.find((t) => t.category === "Yılbaşı");
-        if (nyTemplate) {
-          baseTemplate = {
-            ...baseTemplate,
-            ...nyTemplate,
-            templateId: nyTemplate.id,
-          };
-        }
-      }
+      // Pakete özel pastel varsayılan temayı yükle
+      const baseTemplate = getDefaultThemeForPackage(license.package_type);
 
       const mergedTheme = {
         ...baseTemplate,
@@ -86,7 +75,7 @@ export async function POST(request: Request) {
 
       const newEvent = createEventSqlite({
         title,
-        slug,
+        slug: finalSlug,
         admin_password,
         license_id: license.id,
         package_type: license.package_type,
@@ -152,17 +141,8 @@ export async function POST(request: Request) {
       );
     }
 
-    let baseTemplate = DEFAULT_THEME;
-    if (license.package_type === "newyear") {
-      const nyTemplate = EVENT_TEMPLATES.find((t) => t.category === "Yılbaşı");
-      if (nyTemplate) {
-        baseTemplate = {
-          ...baseTemplate,
-          ...nyTemplate,
-          templateId: nyTemplate.id,
-        };
-      }
-    }
+    // Pakete özel pastel varsayılan temayı yükle
+    const baseTemplate = getDefaultThemeForPackage(license.package_type as PackageType);
 
     const mergedTheme = {
       ...baseTemplate,

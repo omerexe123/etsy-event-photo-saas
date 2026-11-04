@@ -13,11 +13,13 @@ import { PackageType } from "@/types";
 const useSqlite = process.env.USE_SQLITE === "true";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ slug: string }> }
 ) {
   try {
     const { slug } = await params;
+    const url = new URL(request.url);
+    const includeAll = url.searchParams.get("all") === "true";
 
     // 1. SQLITE MODU
     if (useSqlite) {
@@ -26,7 +28,7 @@ export async function GET(
         return NextResponse.json({ error: "Etkinlik bulunamadı." }, { status: 404 });
       }
 
-      const photos = getPhotosByEventIdSqlite(event.id);
+      const photos = getPhotosByEventIdSqlite(event.id, includeAll);
       return NextResponse.json({ photos });
     }
 
@@ -49,11 +51,16 @@ export async function GET(
       return NextResponse.json({ error: "Etkinlik bulunamadı." }, { status: 404 });
     }
 
-    const { data: photos, error: photoErr } = await supabase
+    let query = supabase
       .from("photos")
-      .select("id, event_id, image_url, uploader_name, caption, created_at")
-      .eq("event_id", event.id)
-      .order("created_at", { ascending: false });
+      .select("id, event_id, image_url, uploader_name, caption, is_approved, is_flagged, created_at")
+      .eq("event_id", event.id);
+
+    if (!includeAll) {
+      query = query.eq("is_approved", true);
+    }
+
+    const { data: photos, error: photoErr } = await query.order("created_at", { ascending: false });
 
     if (photoErr) {
       return NextResponse.json({ error: photoErr.message }, { status: 500 });
@@ -78,6 +85,15 @@ export async function POST(
     const file = formData.get("file") as File | null;
     const uploader_name = (formData.get("uploader_name") as string | null) || null;
     const caption = (formData.get("caption") as string | null) || null;
+    const is_flagged = formData.get("is_flagged") === "true";
+
+    // GÜVENLİK DUVARI: Müstehcen veya çıplaklık tespit edilen görseller sunucuya da alınamaz!
+    if (is_flagged) {
+      return NextResponse.json(
+        { error: "🛑 Güvenlik İhlali: Bu görsel çıplaklık veya müstehcen içerik filtresine takıldığı için sunucu tarafından reddedildi." },
+        { status: 400 }
+      );
+    }
 
     if (!file) {
       return NextResponse.json(
@@ -116,6 +132,9 @@ export async function POST(
         }
       }
 
+      // Güvenlik koruması: AI/güvenlik filtresinden geçen fotoğraflar doğrudan onaylı ve canlı yayına alınır
+      const isApproved = !is_flagged;
+
       const imageUrl = await saveFileLocally(event.id, file);
 
       const photoRecord = createPhotoSqlite({
@@ -123,9 +142,23 @@ export async function POST(
         image_url: imageUrl,
         uploader_name: uploader_name ? uploader_name.trim() : null,
         caption: caption ? caption.trim() : null,
+        is_approved: isApproved,
+        is_flagged: is_flagged,
       });
 
-      return NextResponse.json({ photo: photoRecord }, { status: 201 });
+      return NextResponse.json(
+        {
+          photo: photoRecord,
+          moderation: {
+            is_approved: isApproved,
+            is_pending: !isApproved,
+            message: !isApproved
+              ? "Fotoğrafınız güvenlik denetimi nedeniyle incelemeye alındı."
+              : "Fotoğrafınız başarıyla yüklendi ve yayınlandı!",
+          },
+        },
+        { status: 201 }
+      );
     }
 
     // 2. SUPABASE MODU
@@ -139,7 +172,7 @@ export async function POST(
     const supabase = createServerSupabaseClient();
     const { data: event, error: eventErr } = await supabase
       .from("events")
-      .select("id, package_type")
+      .select("id, package_type, theme_settings")
       .eq("slug", slug)
       .maybeSingle();
 
@@ -167,8 +200,11 @@ export async function POST(
       }
     }
 
+    // Güvenlik koruması: AI/güvenlik filtresinden geçen fotoğraflar doğrudan onaylıdır
+    const isApproved = !is_flagged;
+
     const bucketName = process.env.NEXT_PUBLIC_STORAGE_BUCKET || "event-photos";
-    const fileExt = file.name.split(".").pop() || "jpg";
+    const fileExt = file.name.split(".").pop() || "webp";
     const uniqueFileName = `${event.id}/${Date.now()}-${Math.random().toString(36).substring(2, 9)}.${fileExt}`;
 
     const buffer = Buffer.from(await file.arrayBuffer());
@@ -176,8 +212,9 @@ export async function POST(
     const { error: uploadErr } = await supabase.storage
       .from(bucketName)
       .upload(uniqueFileName, buffer, {
-        contentType: file.type,
+        contentType: file.type || "image/webp",
         upsert: false,
+        cacheControl: "31536000",
       });
 
     if (uploadErr) {
@@ -200,6 +237,8 @@ export async function POST(
         image_url: imageUrl,
         uploader_name: uploader_name ? uploader_name.trim() : null,
         caption: caption ? caption.trim() : null,
+        is_approved: isApproved,
+        is_flagged: is_flagged,
       })
       .select()
       .single();
@@ -211,7 +250,19 @@ export async function POST(
       );
     }
 
-    return NextResponse.json({ photo: photoRecord }, { status: 201 });
+    return NextResponse.json(
+      {
+        photo: photoRecord,
+        moderation: {
+          is_approved: isApproved,
+          is_pending: !isApproved,
+          message: !isApproved
+            ? "Fotoğrafınız alındı ve organizatör onayından sonra panoda yayınlanacaktır."
+            : "Fotoğrafınız yayınlandı!",
+        },
+      },
+      { status: 201 }
+    );
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Fotoğraf yüklenemedi";
     return NextResponse.json({ error: message }, { status: 500 });

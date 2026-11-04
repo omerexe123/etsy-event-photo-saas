@@ -10,7 +10,7 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE TABLE IF NOT EXISTS public.licenses (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     license_key TEXT NOT NULL UNIQUE,
-    package_type TEXT NOT NULL DEFAULT 'wedding' CHECK (package_type IN ('newyear', 'wedding', 'corporate', 'mega_bundle')),
+    package_type TEXT NOT NULL DEFAULT 'wedding' CHECK (package_type IN ('starter', 'newyear', 'wedding', 'corporate', 'mega_bundle')),
     is_used BOOLEAN NOT NULL DEFAULT false,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     used_at TIMESTAMPTZ
@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS public.events (
     slug TEXT NOT NULL UNIQUE,
     admin_password TEXT NOT NULL,
     license_id UUID REFERENCES public.licenses(id),
-    package_type TEXT NOT NULL DEFAULT 'wedding' CHECK (package_type IN ('newyear', 'wedding', 'corporate', 'mega_bundle')),
+    package_type TEXT NOT NULL DEFAULT 'wedding' CHECK (package_type IN ('starter', 'newyear', 'wedding', 'corporate', 'mega_bundle')),
     theme_settings JSONB NOT NULL DEFAULT '{
         "primaryColor": "#d4af37",
         "secondaryColor": "#f3e5ab",
@@ -39,7 +39,8 @@ CREATE TABLE IF NOT EXISTS public.events (
         "accentColor": "#f3e5ab",
         "fontFamily": "Great Vibes",
         "backgroundType": "image",
-        "backgroundBlur": 5
+        "backgroundBlur": 5,
+        "requireModeration": false
     }'::jsonb,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -54,10 +55,13 @@ CREATE TABLE IF NOT EXISTS public.photos (
     image_url TEXT NOT NULL,
     uploader_name TEXT,
     caption TEXT,
+    is_approved BOOLEAN NOT NULL DEFAULT true,
+    is_flagged BOOLEAN NOT NULL DEFAULT false,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 CREATE INDEX IF NOT EXISTS idx_photos_event_id_created_at ON public.photos(event_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_photos_approved ON public.photos(event_id, is_approved);
 
 -- 5. REALTIME AKTİF ETME (Supabase Realtime yayını için)
 ALTER PUBLICATION supabase_realtime ADD TABLE public.photos;

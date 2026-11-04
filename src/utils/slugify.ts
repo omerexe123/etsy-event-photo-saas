@@ -28,3 +28,7 @@ export function slugify(text: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
+export function cleanSimpleSlug(text: string): string {
+  return slugify(text).replace(/-/g, "");
+}
+

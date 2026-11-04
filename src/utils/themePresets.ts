@@ -1,4 +1,4 @@
-import { ThemeSettings } from "@/types";
+import { ThemeSettings, PackageType } from "@/types";
 
 export interface GoogleFontOption {
   name: string;
@@ -10,50 +10,38 @@ export const POPULAR_GOOGLE_FONTS: GoogleFontOption[] = [
   { name: "Great Vibes", category: "El Yazısı / Kaligrafi" },
   { name: "Dancing Script", category: "El Yazısı / Kaligrafi" },
   { name: "Alex Brush", category: "El Yazısı / Kaligrafi" },
-  { name: "Pacifico", category: "El Yazısı / Kaligrafi" },
-  { name: "Caveat", category: "El Yazısı / Kaligrafi" },
-  { name: "Sacramento", category: "El Yazısı / Kaligrafi" },
   { name: "Parisienne", category: "El Yazısı / Kaligrafi" },
+  { name: "Sacramento", category: "El Yazısı / Kaligrafi" },
   { name: "Satisfy", category: "El Yazısı / Kaligrafi" },
   { name: "Allura", category: "El Yazısı / Kaligrafi" },
-  { name: "Marck Script", category: "El Yazısı / Kaligrafi" },
+  { name: "Caveat", category: "El Yazısı / Kaligrafi" },
 
   // 2. Lüks Serif
   { name: "Playfair Display", category: "Lüks Serif" },
   { name: "Cormorant Garamond", category: "Lüks Serif" },
   { name: "Cinzel", category: "Lüks Serif" },
-  { name: "Lora", category: "Lüks Serif" },
-  { name: "Merriweather", category: "Lüks Serif" },
   { name: "Bodoni Moda", category: "Lüks Serif" },
   { name: "Prata", category: "Lüks Serif" },
+  { name: "Italiana", category: "Lüks Serif" },
+  { name: "Lora", category: "Lüks Serif" },
   { name: "EB Garamond", category: "Lüks Serif" },
-  { name: "Cinzel Decorative", category: "Lüks Serif" },
-  { name: "Marcellus", category: "Lüks Serif" },
 
   // 3. Modern Sans
   { name: "Plus Jakarta Sans", category: "Modern Sans" },
   { name: "Montserrat", category: "Modern Sans" },
-  { name: "Poppins", category: "Modern Sans" },
   { name: "Outfit", category: "Modern Sans" },
+  { name: "Poppins", category: "Modern Sans" },
   { name: "Inter", category: "Modern Sans" },
-  { name: "Raleway", category: "Modern Sans" },
   { name: "Urbanist", category: "Modern Sans" },
-  { name: "Manrope", category: "Modern Sans" },
   { name: "DM Sans", category: "Modern Sans" },
-  { name: "Work Sans", category: "Modern Sans" },
+  { name: "Manrope", category: "Modern Sans" },
 
   // 4. Gösterişli & Display
   { name: "Abril Fatface", category: "Gösterişli Display" },
-  { name: "Bebas Neue", category: "Gösterişli Display" },
-  { name: "Oswald", category: "Gösterişli Display" },
-  { name: "Lobster", category: "Gösterişli Display" },
-  { name: "Righteous", category: "Gösterişli Display" },
   { name: "Syne", category: "Gösterişli Display" },
-  { name: "Playfair", category: "Gösterişli Display" },
-  { name: "Shrikhand", category: "Gösterişli Display" },
+  { name: "Righteous", category: "Gösterişli Display" },
 ];
 
-// Google Fonts dinamik yükleme fonksiyonu (İstemci tarafında anında <head>'e enjekte eder)
 export function loadGoogleFontDynamic(fontName: string) {
   if (typeof document === "undefined" || !fontName) return;
   const cleanName = fontName.replace(/['",]/g, "").trim();
@@ -67,6 +55,285 @@ export function loadGoogleFontDynamic(fontName: string) {
   link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(cleanName).replace(/%20/g, "+")}:wght@300;400;500;600;700;800&display=swap`;
   document.head.appendChild(link);
 }
+
+// =========================================================================
+// 🌸 HER PAKET İÇİN ÖZEL PASTEL VARSAYILAN TEMALAR
+// =========================================================================
+
+export interface CuratedBackground {
+  id: string;
+  name: string;
+  url: string;
+  thumb: string;
+}
+
+export const PACKAGE_CURATED_BACKGROUNDS: Record<PackageType, CuratedBackground[]> = {
+  starter: [
+    {
+      id: "starter-balloons",
+      name: "Pastel Balonlar & Parti",
+      url: "https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=1600&q=80",
+      thumb: "https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=300&q=80",
+    },
+    {
+      id: "starter-peach",
+      name: "Şeftali & Altın Işıltı",
+      url: "https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=1600&q=80",
+      thumb: "https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=300&q=80",
+    },
+    {
+      id: "starter-cake",
+      name: "Doğum Günü Kutlaması",
+      url: "https://images.unsplash.com/photo-1558636508-e0db3814bd1d?auto=format&fit=crop&w=1600&q=80",
+      thumb: "https://images.unsplash.com/photo-1558636508-e0db3814bd1d?auto=format&fit=crop&w=300&q=80",
+    },
+    {
+      id: "starter-warm",
+      name: "Sıcak Samimi Kutlama",
+      url: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1600&q=80",
+      thumb: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=300&q=80",
+    },
+  ],
+  wedding: [
+    {
+      id: "wedding-sage",
+      name: "Adaçayı Buketi & Keten",
+      url: "https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=1600&q=80",
+      thumb: "https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=300&q=80",
+    },
+    {
+      id: "wedding-champagne",
+      name: "Romantik Şampanya & Mum",
+      url: "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1600&q=80",
+      thumb: "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=300&q=80",
+    },
+    {
+      id: "wedding-arch",
+      name: "Kır Düğünü Kemeri & Çiçek",
+      url: "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=1600&q=80",
+      thumb: "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=300&q=80",
+    },
+    {
+      id: "wedding-silk",
+      name: "Zarif Beyaz İpek & Buket",
+      url: "https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?auto=format&fit=crop&w=1600&q=80",
+      thumb: "https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?auto=format&fit=crop&w=300&q=80",
+    },
+  ],
+  newyear: [
+    {
+      id: "newyear-frost",
+      name: "Kış Parıltısı & Konfeti",
+      url: "https://images.unsplash.com/photo-1543589077-47d81606c1bf?auto=format&fit=crop&w=1600&q=80",
+      thumb: "https://images.unsplash.com/photo-1543589077-47d81606c1bf?auto=format&fit=crop&w=300&q=80",
+    },
+    {
+      id: "newyear-bokeh",
+      name: "Altın Işıltılı Gece Bokeh",
+      url: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1600&q=80",
+      thumb: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=300&q=80",
+    },
+    {
+      id: "newyear-toast",
+      name: "Kutlama Şampanya Kadehleri",
+      url: "https://images.unsplash.com/photo-1482517967863-00e15c9b44be?auto=format&fit=crop&w=1600&q=80",
+      thumb: "https://images.unsplash.com/photo-1482517967863-00e15c9b44be?auto=format&fit=crop&w=300&q=80",
+    },
+    {
+      id: "newyear-lights",
+      name: "Yeni Yıl Ağaç Işıkları",
+      url: "https://images.unsplash.com/photo-1512474932049-78ac69ede12c?auto=format&fit=crop&w=1600&q=80",
+      thumb: "https://images.unsplash.com/photo-1512474932049-78ac69ede12c?auto=format&fit=crop&w=300&q=80",
+    },
+  ],
+  corporate: [
+    {
+      id: "corp-white",
+      name: "Sade Net Beyaz (Varsayılan)",
+      url: "",
+      thumb: "https://images.unsplash.com/photo-1590402494682-cd3fb53b1f70?auto=format&fit=crop&w=300&q=80",
+    },
+    {
+      id: "corp-arch",
+      name: "Modern Mimari & Geometri",
+      url: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1600&q=80",
+      thumb: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=300&q=80",
+    },
+    {
+      id: "corp-stage",
+      name: "Lansman & Kongre Sahnesi",
+      url: "https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=1600&q=80",
+      thumb: "https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=300&q=80",
+    },
+    {
+      id: "corp-office",
+      name: "Minimalist Şirket Zirvesi",
+      url: "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1600&q=80",
+      thumb: "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=300&q=80",
+    },
+  ],
+  mega_bundle: [
+    {
+      id: "vip-rose",
+      name: "Pastel Gül Kurusu & Kaşmir",
+      url: "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1600&q=80",
+      thumb: "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=300&q=80",
+    },
+    {
+      id: "vip-stars",
+      name: "Masalsı Yıldızlı Gece",
+      url: "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=1600&q=80",
+      thumb: "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=300&q=80",
+    },
+    {
+      id: "vip-sage",
+      name: "Pastel Adaçayı Zarafeti",
+      url: "https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=1600&q=80",
+      thumb: "https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=300&q=80",
+    },
+    {
+      id: "vip-gold",
+      name: "Lüks Şampanya & Altın Işıltı",
+      url: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1600&q=80",
+      thumb: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=300&q=80",
+    },
+  ],
+};
+
+export const PACKAGE_DEFAULT_THEMES: Record<PackageType, ThemeSettings> = {
+  // 1. STARTER (5$) - Sıcak Pastel Şeftali & Krem Vanilya
+  starter: {
+    primaryColor: "#c86d51", // Muted Pastel Terracotta
+    secondaryColor: "#e6b09c", // Soft Peach Tint
+    tertiaryColor: "#f3e3d9", // Buttercream Oat
+    backgroundColor: "#faf5f0", // Warm Vanilla Milk
+    textColor: "#382923", // Deep Espresso (Kusursuz Kontrast)
+    welcomeTitle: "Kutlamamıza Hoş Geldiniz",
+    welcomeMessage: "Bu özel günümüzden yakaladığınız en tatlı ve doğal anları albümümüze ekleyin.",
+    extraNote: "Fotoğraflarınızı anında yükleyebilir, anıları canlı izleyebilirsiniz!",
+    eventDate: "Özel Kutlama Günü",
+    buttonColor: "#c86d51",
+    buttonTextColor: "#ffffff",
+    accentColor: "#f0c7b5",
+    fontFamily: "Outfit",
+    backgroundType: "image",
+    backgroundImageUrl:
+      "https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=1600&q=80",
+    backgroundBlur: 8,
+    paletteId: "pastel-peach-vanilla",
+    templateId: "starter-pastel-peach",
+    requireModeration: false,
+  },
+
+  // 2. WEDDING - Pastel Adaçayı Yeşili & Keten Beji (Zarif Romantizm)
+  wedding: {
+    primaryColor: "#546e55", // Botanical Muted Sage
+    secondaryColor: "#9bb59c", // Soft Eucalyptus Tint
+    tertiaryColor: "#e1ebe0", // Light Sage Linen
+    backgroundColor: "#f4f6f3", // Pale Sage Mist
+    textColor: "#202a21", // Deep Forest Slate
+    welcomeTitle: "Düğün Albümümüze Hoş Geldiniz",
+    welcomeMessage: "Birlikte kutladığımız bu masalsı günün tüm unutulmaz karelerini bizimle paylaşın.",
+    extraNote: "Çiftimize ömür boyu hatıra kalacak güzel bir not bırakmayı unutmayın!",
+    eventDate: "Mutlu Düğün Günü",
+    buttonColor: "#546e55",
+    buttonTextColor: "#ffffff",
+    accentColor: "#bfd6c0",
+    fontFamily: "Playfair Display",
+    backgroundType: "image",
+    backgroundImageUrl:
+      "https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=1600&q=80",
+    backgroundBlur: 6,
+    paletteId: "pastel-sage-linen",
+    templateId: "wedding-pastel-sage",
+    requireModeration: false,
+  },
+
+  // 3. NEWYEAR - Pastel Pudra Mavisi & Kar Parıltısı
+  newyear: {
+    primaryColor: "#4f728c", // Muted Nordic Slate Blue
+    secondaryColor: "#9ec0d6", // Pastel Frost Tint
+    tertiaryColor: "#deedf5", // Pale Ice Cream
+    backgroundColor: "#f0f5f9", // Winter Morning Mist
+    textColor: "#1d2933", // Deep Midnight Slate
+    welcomeTitle: "Yeni Yıl & Kutlama Albümü",
+    welcomeMessage: "Yeni yıla girerken ve gece boyunca çektiğiniz en neşeli fotoğrafları bekliyoruz!",
+    extraNote: "Geri sayım anından yakaladığınız tüm pozları duvara yansıtıyoruz!",
+    eventDate: "Yılbaşı Gecesi",
+    buttonColor: "#4f728c",
+    buttonTextColor: "#ffffff",
+    accentColor: "#c2dded",
+    fontFamily: "Cinzel",
+    backgroundType: "image",
+    backgroundImageUrl:
+      "https://images.unsplash.com/photo-1543589077-47d81606c1bf?auto=format&fit=crop&w=1600&q=80",
+    backgroundBlur: 7,
+    paletteId: "pastel-powder-blue",
+    templateId: "newyear-pastel-frost",
+    requireModeration: false,
+  },
+
+  // 4. CORPORATE - Net Beyaz, Siyah Tipografi & Minimalist Buton (Sıfır Süsleme)
+  corporate: {
+    primaryColor: "#09090b", // Tok Kurumsal Siyah Buton
+    secondaryColor: "#71717a", // Nötr İnce Çerçeve
+    tertiaryColor: "#f4f4f5", // Temiz Nötr Yüzey
+    backgroundColor: "#ffffff", // NET BEYAZ ARKA PLAN
+    textColor: "#09090b", // Net Siyah Tipografi
+    welcomeTitle: "Etkinlik Fotoğraf Albümü",
+    welcomeMessage: "Etkinlik boyunca çektiğiniz fotoğrafları doğrudan albüme yükleyebilirsiniz.",
+    extraNote: "",
+    eventDate: "",
+    buttonColor: "#09090b",
+    buttonTextColor: "#ffffff",
+    accentColor: "#27272a",
+    fontFamily: "Inter",
+    backgroundType: "color", // Varsayılan net beyaz zemin
+    backgroundImageUrl: "",
+    backgroundBlur: 0,
+    paletteId: "corporate-clean-white",
+    templateId: "corporate-minimal-white",
+    requireModeration: false,
+  },
+
+  // 5. MEGA BUNDLE VIP - Pastel Gül Kurusu & Kaşmir İpeği
+  mega_bundle: {
+    primaryColor: "#9c5f6e", // Muted Dusty Rose / Mauve
+    secondaryColor: "#d59fa9", // Soft Blossom Tint
+    tertiaryColor: "#f0dbe0", // Pale Cashmere
+    backgroundColor: "#f9f4f5", // Silk Rose Mist
+    textColor: "#2b1b20", // Deep Plum Espresso
+    welcomeTitle: "Büyük VIP Kutlama Albümü",
+    welcomeMessage: "En özel davetlilerimizle paylaştığımız bu unutulmaz geceden kareleri burada topluyoruz.",
+    extraNote: "Fotoğraflarınız anında dev ekranda canlı slayt olarak dönecektir.",
+    eventDate: "Özel VIP Davet",
+    buttonColor: "#9c5f6e",
+    buttonTextColor: "#ffffff",
+    accentColor: "#eac0c8",
+    fontFamily: "Alex Brush",
+    backgroundType: "image",
+    backgroundImageUrl:
+      "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1600&q=80",
+    backgroundBlur: 6,
+    paletteId: "pastel-dusty-rose",
+    templateId: "vip-pastel-cashmere",
+    requireModeration: false,
+  },
+};
+
+export function getDefaultThemeForPackage(type: PackageType | undefined | null): ThemeSettings {
+  if (!type || !PACKAGE_DEFAULT_THEMES[type]) {
+    return PACKAGE_DEFAULT_THEMES.wedding;
+  }
+  return PACKAGE_DEFAULT_THEMES[type];
+}
+
+// Genel Fallback Teması (Pastel Adaçayı Yeşili)
+export const DEFAULT_THEME: ThemeSettings = PACKAGE_DEFAULT_THEMES.wedding;
+
+// =========================================================================
+// 🎨 HAZIR PASTEL ETKİNLİK ŞABLONLARI
+// =========================================================================
 
 export interface EventTemplate {
   id: string;
@@ -96,322 +363,193 @@ export interface EventTemplate {
 }
 
 export const EVENT_TEMPLATES: EventTemplate[] = [
-  // 1. DÜĞÜN
+  // 1. DÜĞÜN & ROMANTİK (PASTEL)
   {
-    id: "wedding-luxury-gold",
+    id: "wedding-pastel-sage",
     category: "Düğün",
-    name: "Lüks Salon & Şampanya Altını",
-    tagline: "Kristal avizeler ve asil saray ışıltısı",
-    backgroundImageUrl:
-      "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1600&q=80",
-    backgroundColor: "#070b14",
-    primaryColor: "#d4af37",
-    secondaryColor: "#f3e5ab",
-    tertiaryColor: "#1e293b",
-    buttonColor: "#d4af37",
-    buttonTextColor: "#000000",
-    textColor: "#f8fafc",
-    accentColor: "#fde68a",
-    fontFamily: "Great Vibes",
-    backgroundBlur: 5,
-    welcomeMessage: "En mutlu günümüzden yakaladığınız tüm unutulmaz anları albümümüze ekleyin.",
-    extraNote: "Çiftimize ömür boyu saklayacağımız güzel bir not bırakabilirsiniz!",
-  },
-  {
-    id: "wedding-botanical-garden",
-    category: "Düğün",
-    name: "Kır Düğünü & Botanik Bahçe",
-    tagline: "Yeşillikler, beyaz çiçekler ve peri masalı",
+    name: "Pastel Adaçayı & Keten Beji",
+    tagline: "Doğal zeytin yaprakları, keten dokular ve dingin zarafet",
     backgroundImageUrl:
       "https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=1600&q=80",
-    backgroundColor: "#0a1510",
-    primaryColor: "#10b981",
-    secondaryColor: "#6ee7b7",
-    tertiaryColor: "#132b20",
-    buttonColor: "#10b981",
+    backgroundColor: "#f4f6f3",
+    primaryColor: "#546e55",
+    secondaryColor: "#9bb59c",
+    tertiaryColor: "#e1ebe0",
+    buttonColor: "#546e55",
     buttonTextColor: "#ffffff",
-    textColor: "#f0fdf4",
-    accentColor: "#6ee7b7",
+    textColor: "#202a21",
+    accentColor: "#bfd6c0",
     fontFamily: "Playfair Display",
     backgroundBlur: 6,
-    welcomeMessage: "Doğanın kucağında birlikte paylaştığımız her tebessümü bu albümde topluyoruz.",
-    extraNote: "Fotoğraflarınız anında canlı ekranda görünecektir.",
+    welcomeMessage: "Birlikte kutladığımız bu masalsı günün tüm doğal karelerini bizimle paylaşın.",
+    extraNote: "Tüm fotoğraflar anında canlı dev ekrana aktarılacaktır.",
   },
   {
-    id: "wedding-sunset-boho",
+    id: "wedding-pastel-blush",
     category: "Düğün",
-    name: "Bohem Sahil & Gün Batımı",
-    tagline: "Kumsal rüzgarı, sıcak terakota ve deniz",
-    backgroundImageUrl:
-      "https://images.unsplash.com/photo-1469371670807-013ccf25f16a?auto=format&fit=crop&w=1600&q=80",
-    backgroundColor: "#1c100b",
-    primaryColor: "#ea580c",
-    secondaryColor: "#fdba74",
-    tertiaryColor: "#381d11",
-    buttonColor: "#ea580c",
-    buttonTextColor: "#ffffff",
-    textColor: "#fff7ed",
-    accentColor: "#fdba74",
-    fontFamily: "Cormorant Garamond",
-    backgroundBlur: 4,
-    welcomeMessage: "Kumsalda gün batımına karşı kutladığımız bu özel günden yakaladığınız kareleri bekliyoruz.",
-    extraNote: "Habersiz ve samimi kareler en sevdiklerimiz!",
-  },
-  {
-    id: "wedding-royal-palace",
-    category: "Düğün",
-    name: "Kraliyet Sarayı & Beyaz Gül",
-    tagline: "Saf beyaz mermer, tüller ve görkem",
+    name: "Pastel Pudra Gül & Şampanya",
+    tagline: "Yumuşak pembe güller, şampanya ışıltısı ve romantizm",
     backgroundImageUrl:
       "https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=1600&q=80",
-    backgroundColor: "#0f172a",
-    primaryColor: "#e2e8f0",
-    secondaryColor: "#94a3b8",
-    tertiaryColor: "#1e293b",
-    buttonColor: "#f8fafc",
-    buttonTextColor: "#0f172a",
-    textColor: "#ffffff",
-    accentColor: "#cbd5e1",
-    fontFamily: "Cinzel",
-    backgroundBlur: 6,
-    welcomeMessage: "Sonsuz aşka tanıklık ettiğiniz bu gecenin hatıralarını bizimle paylaşın.",
-    extraNote: "Tüm fotoğraflar yüksek çözünürlükte arşivlenecektir.",
+    backgroundColor: "#faf5f5",
+    primaryColor: "#a36874",
+    secondaryColor: "#dca7b0",
+    tertiaryColor: "#f2dde1",
+    buttonColor: "#a36874",
+    buttonTextColor: "#ffffff",
+    textColor: "#2d1c21",
+    accentColor: "#ecc9cf",
+    fontFamily: "Great Vibes",
+    backgroundBlur: 5,
+    welcomeMessage: "En mutlu günümüzden yakaladığınız tüm samimi kareleri albümümüze ekleyin.",
+    extraNote: "Ömür boyu saklayacağımız güzel bir not bırakabilirsiniz!",
+  },
+  {
+    id: "wedding-pastel-warm-oat",
+    category: "Düğün",
+    name: "Pastel Yulaf & Bohem Kumsal",
+    tagline: "Ilık rüzgarlar, kuru çiçekler ve sıcak bohem estetik",
+    backgroundImageUrl:
+      "https://images.unsplash.com/photo-1469371670807-013ccf25f16a?auto=format&fit=crop&w=1600&q=80",
+    backgroundColor: "#f8f5f0",
+    primaryColor: "#9e6f54",
+    secondaryColor: "#d4a991",
+    tertiaryColor: "#ece0d6",
+    buttonColor: "#9e6f54",
+    buttonTextColor: "#ffffff",
+    textColor: "#32231a",
+    accentColor: "#e8cbbc",
+    fontFamily: "Cormorant Garamond",
+    backgroundBlur: 5,
+    welcomeMessage: "Kumsalda gün batımına karşı paylaştığımız her tebessümü bu albümde topluyoruz.",
+    extraNote: "Habersiz ve içten çekilen fotoğraflar favorimiz!",
   },
 
   // 2. NİŞAN & SÖZ
   {
-    id: "engagement-rose-candle",
+    id: "engagement-pastel-lilac",
     category: "Nişan & Söz",
-    name: "Romantik Gül & Mum Işığı",
-    tagline: "Kadife kırmızısı, loş mumlar ve sıcak ortam",
+    name: "Pastel Lavanta & Leylak Büyüsü",
+    tagline: "Huzurlu leylak tonları, romantik mumlar ve ilk adım",
     backgroundImageUrl:
       "https://images.unsplash.com/photo-1518895949257-7621c3c786d7?auto=format&fit=crop&w=1600&q=80",
-    backgroundColor: "#160911",
-    primaryColor: "#e11d48",
-    secondaryColor: "#fda4af",
-    tertiaryColor: "#331222",
-    buttonColor: "#e11d48",
+    backgroundColor: "#f5f3f8",
+    primaryColor: "#71638a",
+    secondaryColor: "#b2a5c9",
+    tertiaryColor: "#e5e0ee",
+    buttonColor: "#71638a",
     buttonTextColor: "#ffffff",
-    textColor: "#fff1f2",
-    accentColor: "#fda4af",
+    textColor: "#262030",
+    accentColor: "#d1c7e1",
     fontFamily: "Alex Brush",
     backgroundBlur: 5,
     welcomeMessage: "Geleceğe adım attığımız bu ilk gecemizde çektiğiniz fotoğrafları albümümüze ekleyin.",
-    extraNote: "Birlikte çekildiğimiz güzel kareleri bekliyoruz!",
-  },
-  {
-    id: "engagement-olive-rustic",
-    category: "Nişan & Söz",
-    name: "Zeytin Dalı & Rustik Nişan",
-    tagline: "Doğal ahşap, zeytin yaprakları ve zarafet",
-    backgroundImageUrl:
-      "https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=1600&q=80",
-    backgroundColor: "#0d1413",
-    primaryColor: "#059669",
-    secondaryColor: "#a7f3d0",
-    tertiaryColor: "#142921",
-    buttonColor: "#059669",
-    buttonTextColor: "#ffffff",
-    textColor: "#ecfdf5",
-    accentColor: "#a7f3d0",
-    fontFamily: "Cinzel",
-    backgroundBlur: 5,
-    welcomeMessage: "Ailemiz ve sevdiklerimizle kurduğumuz bu sıcak bağın tüm kareleri burada.",
-    extraNote: "Masanızı ve güzel dileklerinizi eklemeyi unutmayın.",
+    extraNote: "Birlikte çekildiğimiz güzel anları bekliyoruz!",
   },
 
-  // 3. KINA GECESİ & BEKARLIĞA VEDA
+  // 3. DOĞUM GÜNÜ & SAMİMİ PARTİ
   {
-    id: "henna-oriental-red",
-    category: "Kına & Bekarlığa Veda",
-    name: "Bordo Kadife & Altın Kına",
-    tagline: "Geleneksel motifler, oryantal şıklık ve coşku",
-    backgroundImageUrl:
-      "https://images.unsplash.com/photo-1532712938310-34cb3982ef74?auto=format&fit=crop&w=1600&q=80",
-    backgroundColor: "#18060a",
-    primaryColor: "#b91c1c",
-    secondaryColor: "#facc15",
-    tertiaryColor: "#3b0c14",
-    buttonColor: "#b91c1c",
-    buttonTextColor: "#ffffff",
-    textColor: "#fff5f5",
-    accentColor: "#fef08a",
-    fontFamily: "Playfair Display",
-    backgroundBlur: 5,
-    welcomeMessage: "Kına gecemizin en eğlenceli ve duygusal karelerini canlı albümümüze gönderin!",
-    extraNote: "Kına yakılırken çektiğiniz videoları da yükleyebilirsiniz.",
-  },
-  {
-    id: "bachelorette-bride-party",
-    category: "Kına & Bekarlığa Veda",
-    name: "Bride to Be & Pembe Parti",
-    tagline: "Pembe konfetiler, kokteyller ve kızlar gecesi",
-    backgroundImageUrl:
-      "https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=1600&q=80",
-    backgroundColor: "#1a0815",
-    primaryColor: "#ec4899",
-    secondaryColor: "#f472b6",
-    tertiaryColor: "#38102e",
-    buttonColor: "#ec4899",
-    buttonTextColor: "#ffffff",
-    textColor: "#fdf2f8",
-    accentColor: "#fbcfe8",
-    fontFamily: "Dancing Script",
-    backgroundBlur: 4,
-    welcomeMessage: "Bekarlığa veda partimizin en çılgın anlarını hemen yükleyin kızlar!",
-    extraNote: "Tüm fotoğraflar gelinimize özel arşivlenecektir.",
-  },
-
-  // 4. YILBAŞI
-  {
-    id: "newyear-fireworks-black",
-    category: "Yılbaşı",
-    name: "Gece Yarısı Havai Fişek & Altın",
-    tagline: "Geri sayım, altın yağmuru ve yeni yıl coşkusu",
-    backgroundImageUrl:
-      "https://images.unsplash.com/photo-1467810563316-b5476525c0f9?auto=format&fit=crop&w=1600&q=80",
-    backgroundColor: "#06070a",
-    primaryColor: "#f59e0b",
-    secondaryColor: "#fbbf24",
-    tertiaryColor: "#1e1b12",
-    buttonColor: "#f59e0b",
-    buttonTextColor: "#000000",
-    textColor: "#ffffff",
-    accentColor: "#fef08a",
-    fontFamily: "Montserrat",
-    backgroundBlur: 5,
-    welcomeMessage: "Yeni yıla saniyeler kala ve gece boyunca çektiğiniz tüm kareleri ekrana gönderin!",
-    extraNote: "Geri sayım anı videolarını yüklemeyi unutmayın!",
-  },
-  {
-    id: "newyear-winter-snow",
-    category: "Yılbaşı",
-    name: "Kırmızı & Kar Büyüsü",
-    tagline: "Noel ağaçları, çam kokusu ve karlı gece",
-    backgroundImageUrl:
-      "https://images.unsplash.com/photo-1543589077-47d81606c1bf?auto=format&fit=crop&w=1600&q=80",
-    backgroundColor: "#170a0a",
-    primaryColor: "#dc2626",
-    secondaryColor: "#f87171",
-    tertiaryColor: "#331111",
-    buttonColor: "#dc2626",
-    buttonTextColor: "#ffffff",
-    textColor: "#fff5f5",
-    accentColor: "#fecaca",
-    fontFamily: "Playfair Display",
-    backgroundBlur: 6,
-    welcomeMessage: "Kadehlerin kalktığı bu büyülü gecenin her anını ölümsüzleştirin.",
-    extraNote: "Mutlu yıllar dileriz!",
-  },
-
-  // 5. DOĞUM GÜNÜ
-  {
-    id: "birthday-neon-club",
+    id: "starter-pastel-peach",
     category: "Doğum Günü",
-    name: "Neon Club & Gece Partisi",
-    tagline: "Lazerler, neon mor ışıklar ve dans pisti",
-    backgroundImageUrl:
-      "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1600&q=80",
-    backgroundColor: "#080512",
-    primaryColor: "#a855f7",
-    secondaryColor: "#c084fc",
-    tertiaryColor: "#220e38",
-    buttonColor: "#a855f7",
-    buttonTextColor: "#ffffff",
-    textColor: "#faf5ff",
-    accentColor: "#e9d5ff",
-    fontFamily: "Outfit",
-    backgroundBlur: 4,
-    welcomeMessage: "Dans pistinden ve partiden yakaladığınız tüm anları hemen akışa ekleyin!",
-    extraNote: "İyi ki doğdun! Komik ve çılgın pozlar serbest.",
-  },
-  {
-    id: "birthday-pastel-candy",
-    category: "Doğum Günü",
-    name: "Pastel Balonlar & Çiçekler",
-    tagline: "Tatlı pastalar, neşeli sohbetler ve samimiyet",
+    name: "Pastel Şeftali & Sütlü Vanilya",
+    tagline: "Sıcak şeftali konfetileri, pasta dilimleri ve tatlı neşe",
     backgroundImageUrl:
       "https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=1600&q=80",
-    backgroundColor: "#160d14",
-    primaryColor: "#ec4899",
-    secondaryColor: "#f472b6",
-    tertiaryColor: "#331828",
-    buttonColor: "#ec4899",
+    backgroundColor: "#faf5f0",
+    primaryColor: "#c86d51",
+    secondaryColor: "#e6b09c",
+    tertiaryColor: "#f3e3d9",
+    buttonColor: "#c86d51",
     buttonTextColor: "#ffffff",
-    textColor: "#fdf2f8",
-    accentColor: "#fbcfe8",
-    fontFamily: "Dancing Script",
+    textColor: "#382923",
+    accentColor: "#f0c7b5",
+    fontFamily: "Outfit",
+    backgroundBlur: 7,
+    welcomeMessage: "Yeni yaşımı kutlarken yanımda olan tüm dostlarımla en neşeli anları topluyoruz!",
+    extraNote: "Komik ve eğlenceli pozlar serbesttir!",
+  },
+  {
+    id: "birthday-pastel-mint",
+    category: "Doğum Günü",
+    name: "Pastel Nane & Ferah Kokteyl",
+    tagline: "Ferah nane yeşili, pastel balonlar ve gün ışığı",
+    backgroundImageUrl:
+      "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1600&q=80",
+    backgroundColor: "#f1f7f4",
+    primaryColor: "#477864",
+    secondaryColor: "#8ebaa8",
+    tertiaryColor: "#d8ebe1",
+    buttonColor: "#477864",
+    buttonTextColor: "#ffffff",
+    textColor: "#1d2e26",
+    accentColor: "#b2d8c9",
+    fontFamily: "Poppins",
     backgroundBlur: 6,
-    welcomeMessage: "Yeni bir yaşa adım atarken yanımda olan tüm dostlarımla anılarımızı topluyoruz.",
-    extraNote: "Birlikte çekildiğimiz fotoğrafları yüklemeyi unutmayın!",
+    welcomeMessage: "Parti boyunca yakaladığınız tüm enerjik anları hemen canlı akışa gönderin!",
+    extraNote: "Dans pistinden videoları da bekliyoruz!",
   },
 
-  // 6. GALA & MEZUNİYET
+  // 4. YILBAŞI & KIŞ KUTLAMASI
   {
-    id: "gala-emerald-black-tie",
-    category: "Gala & Parti",
-    name: "Zümrüt Prestij & Black Tie",
-    tagline: "Kırmızı halı, resmi davet ve lüks gala",
+    id: "newyear-pastel-frost",
+    category: "Yılbaşı",
+    name: "Pastel Kar Mavisi & Buz Işıltısı",
+    tagline: "Göz yormayan masmavi kış göğü ve peri ışıkları",
     backgroundImageUrl:
-      "https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?auto=format&fit=crop&w=1600&q=80",
-    backgroundColor: "#070d0b",
-    primaryColor: "#059669",
-    secondaryColor: "#34d399",
-    tertiaryColor: "#0f2e21",
-    buttonColor: "#059669",
+      "https://images.unsplash.com/photo-1543589077-47d81606c1bf?auto=format&fit=crop&w=1600&q=80",
+    backgroundColor: "#f0f5f9",
+    primaryColor: "#4f728c",
+    secondaryColor: "#9ec0d6",
+    tertiaryColor: "#deedf5",
+    buttonColor: "#4f728c",
     buttonTextColor: "#ffffff",
-    textColor: "#f2fbf7",
-    accentColor: "#a7f3d0",
+    textColor: "#1d2933",
+    accentColor: "#c2dded",
     fontFamily: "Cinzel",
-    backgroundBlur: 5,
-    welcomeMessage: "Gala salonundan ve kırmızı halıdan yakaladığınız kareleri iletin.",
-    extraNote: "Tüm fotoğraflar resmi arşiv olarak sunulacaktır.",
+    backgroundBlur: 7,
+    welcomeMessage: "Yeni yıla girerken kadehlerin kalktığı o büyülü anları ölümsüzleştirin.",
+    extraNote: "Geri sayım anı fotoğraflarını yüklemeyi unutmayın!",
+  },
+
+  // 5. GALA & KURUMSAL
+  {
+    id: "corporate-pastel-slate",
+    category: "Gala & Parti",
+    name: "Pastel Çelik & İnci Grisi",
+    tagline: "Seçkin kurumsal davetler, sempozyumlar ve gala gecesi",
+    backgroundImageUrl:
+      "https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=1600&q=80",
+    backgroundColor: "#f1f3f7",
+    primaryColor: "#495b77",
+    secondaryColor: "#8e9eb8",
+    tertiaryColor: "#e2e7f0",
+    buttonColor: "#495b77",
+    buttonTextColor: "#ffffff",
+    textColor: "#192231",
+    accentColor: "#bcc9dc",
+    fontFamily: "Plus Jakarta Sans",
+    backgroundBlur: 6,
+    welcomeMessage: "Etkinliğimiz boyunca yakaladığınız tüm anları resmi dijital albümümüze yükleyin.",
+    extraNote: "Tüm katılımcılarımıza teşekkür ederiz.",
   },
   {
-    id: "graduation-golden-stars",
+    id: "graduation-pastel-sky",
     category: "Mezuniyet & Balo",
-    name: "Mezuniyet & Altın Yıldızlar",
-    tagline: "Kep atma, veda balosu ve yeni başlangıçlar",
+    name: "Pastel Gökyüzü & Kep Töreni",
+    tagline: "Kep atma gururu, dostluklar ve geleceğe umutla bakış",
     backgroundImageUrl:
       "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1600&q=80",
-    backgroundColor: "#080c18",
-    primaryColor: "#3b82f6",
-    secondaryColor: "#93c5fd",
-    tertiaryColor: "#132142",
-    buttonColor: "#3b82f6",
+    backgroundColor: "#f2f6fa",
+    primaryColor: "#466b8e",
+    secondaryColor: "#93b4d4",
+    tertiaryColor: "#dce7f2",
+    buttonColor: "#466b8e",
     buttonTextColor: "#ffffff",
-    textColor: "#eff6ff",
-    accentColor: "#bfdbfe",
+    textColor: "#192633",
+    accentColor: "#b8d1ea",
     fontFamily: "Prata",
-    backgroundBlur: 5,
-    welcomeMessage: "Mezuniyet gecemizin unutulmaz hatıralarını ve kep atma anlarını paylaşın!",
+    backgroundBlur: 6,
+    welcomeMessage: "Mezuniyet balomuzun en gururlu anlarını ve kep atma fotoğraflarını paylaşın!",
     extraNote: "Geleceğe birlikte adım atıyoruz!",
   },
 ];
-
-export const DEFAULT_THEME: ThemeSettings = {
-  primaryColor: "#d4af37",
-  secondaryColor: "#f3e5ab",
-  tertiaryColor: "#1e293b",
-  backgroundColor: "#080c16",
-  textColor: "#f8fafc",
-  welcomeTitle: "Canlı Fotoğraf Albümümüze Hoş Geldiniz",
-  welcomeMessage:
-    "Bu unutulmaz günümüzden yakaladığınız en güzel ve doğal kareleri bizimle paylaşın.",
-  extraNote: "Fotoğraflarınızı gün boyunca yükleyebilirsiniz!",
-  eventDate: new Date().toLocaleDateString("tr-TR", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }),
-  buttonColor: "#d4af37",
-  buttonTextColor: "#000000",
-  accentColor: "#f3e5ab",
-  fontFamily: "Great Vibes",
-  backgroundType: "image",
-  backgroundImageUrl:
-    "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1600&q=80",
-  backgroundBlur: 5,
-  paletteId: "midnight-gold",
-  templateId: "wedding-luxury-gold",
-};

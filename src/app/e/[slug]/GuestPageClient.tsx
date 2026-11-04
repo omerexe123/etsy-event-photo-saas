@@ -38,15 +38,18 @@ export default function GuestPageClient({ event }: GuestPageClientProps) {
         color: theme.textColor || "#ffffff",
       }}
     >
-      {/* Arka Plan Görseli Katmanı (Ayarlanabilir Blur) */}
+      {/* Arka Plan Görseli Katmanı (Ayarlanabilir Blur & Pastel Uyumlu Saydamlık) */}
       {isImageBg && (
         <div
           className="fixed inset-0 z-0 bg-cover bg-center pointer-events-none transition-all duration-700"
           style={{ backgroundImage: `url(${theme.backgroundImageUrl})` }}
         >
           <div
-            className="absolute inset-0 bg-black/60 transition-all duration-300"
+            className="absolute inset-0 transition-all duration-300"
             style={{
+              backgroundColor: theme.backgroundColor
+                ? `${theme.backgroundColor}d5`
+                : "rgba(244, 246, 243, 0.88)",
               backdropFilter: `blur(${blurAmount}px)`,
               WebkitBackdropFilter: `blur(${blurAmount}px)`,
             }}
@@ -56,14 +59,22 @@ export default function GuestPageClient({ event }: GuestPageClientProps) {
 
       {/* İnce Minimal Üst Bar */}
       <header className="relative z-10 px-4 py-3 flex items-center justify-between max-w-4xl mx-auto w-full">
-        <span className="text-xs font-semibold tracking-wider opacity-60 uppercase">
+        <span
+          className="text-xs font-semibold tracking-wider uppercase opacity-80"
+          style={{ color: theme.textColor || "inherit" }}
+        >
           {event.title}
         </span>
         <div className="flex items-center gap-1.5">
           {getPackageConfig(event.package_type).canLiveSlideshow && (
             <Link
               href={`/e/${event.slug}/slideshow`}
-              className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white/70 hover:text-white transition-colors"
+              className="p-1.5 rounded-lg transition-colors backdrop-blur-md"
+              style={{
+                backgroundColor: theme.tertiaryColor ? `${theme.tertiaryColor}70` : "rgba(0,0,0,0.06)",
+                color: theme.textColor || "inherit",
+                border: `1px solid ${theme.tertiaryColor ? `${theme.tertiaryColor}99` : "rgba(0,0,0,0.12)"}`,
+              }}
               title="Canlı Projeksiyon / Slayt Ekranı"
             >
               <Tv className="h-3.5 w-3.5" />
@@ -71,7 +82,12 @@ export default function GuestPageClient({ event }: GuestPageClientProps) {
           )}
           <Link
             href={`/admin/${event.slug}`}
-            className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white/70 hover:text-white transition-colors"
+            className="p-1.5 rounded-lg transition-colors backdrop-blur-md"
+            style={{
+              backgroundColor: theme.tertiaryColor ? `${theme.tertiaryColor}70` : "rgba(0,0,0,0.06)",
+              color: theme.textColor || "inherit",
+              border: `1px solid ${theme.tertiaryColor ? `${theme.tertiaryColor}99` : "rgba(0,0,0,0.12)"}`,
+            }}
             title="Yönetici Girişi"
           >
             <Lock className="h-3.5 w-3.5" />
@@ -87,7 +103,12 @@ export default function GuestPageClient({ event }: GuestPageClientProps) {
           onUploaded={handlePhotoUploaded}
         />
 
-        <div className="pt-4 border-t border-white/10">
+        <div
+          className="pt-4 border-t transition-colors duration-300"
+          style={{
+            borderColor: theme.secondaryColor ? `${theme.secondaryColor}40` : "rgba(0,0,0,0.1)",
+          }}
+        >
           <LivePhotoGrid
             eventId={event.id}
             slug={event.slug}

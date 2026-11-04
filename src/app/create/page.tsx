@@ -1,13 +1,23 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect, useRef } from "react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import { slugify } from "@/utils/slugify";
+import { slugify, cleanSimpleSlug } from "@/utils/slugify";
 import { PackageConfig, DEMO_LICENSES } from "@/utils/packages";
+import { ThemeSettings, PackageType } from "@/types";
+import {
+  PACKAGE_DEFAULT_THEMES,
+  PACKAGE_CURATED_BACKGROUNDS,
+  loadGoogleFontDynamic,
+  POPULAR_GOOGLE_FONTS,
+} from "@/utils/themePresets";
+import { QRCodeSVG } from "qrcode.react";
+import confetti from "canvas-confetti";
+import Link from "next/link";
 import {
   ArrowRight,
+  ArrowLeft,
   Loader2,
   Calendar,
   Lock,
@@ -18,20 +28,39 @@ import {
   ShieldCheck,
   Camera,
   Tv,
-  Layers,
+  Palette,
+  ExternalLink,
+  Copy,
+  Check,
+  Type,
+  Clock,
+  ChevronDown,
+  ChevronUp,
+  Upload,
+  Sliders,
+  ImageIcon,
 } from "lucide-react";
 
 export default function CreateEventPage() {
-  const router = useRouter();
+  // Aktif Adım: 1 = Lisans, 2 = Bilgiler, 3 = Tema & Tasarım, 4 = Tamamlandı
+  const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4>(1);
 
-  // Lisans Doğrulama State'leri
+  // ADIM 1: Etsy Sipariş Doğrulama & Lisans Alma State'leri
+  const [buyerName, setBuyerName] = useState("");
+  const [orderNumber, setOrderNumber] = useState("");
+  const [isLookingUpOrder, setIsLookingUpOrder] = useState(false);
+  const [retrievedLicenseKey, setRetrievedLicenseKey] = useState<string | null>(null);
+  const [hasCopiedRetrievedKey, setHasCopiedRetrievedKey] = useState(false);
+  const [showDirectKeyInput, setShowDirectKeyInput] = useState(false);
+
+  // Doğrudan Lisans Doğrulama State'leri
   const [licenseKey, setLicenseKey] = useState("");
   const [validatingLicense, setValidatingLicense] = useState(false);
   const [verifiedPackage, setVerifiedPackage] = useState<PackageConfig | null>(null);
   const [verifiedKey, setVerifiedKey] = useState<string | null>(null);
   const [licenseError, setLicenseError] = useState("");
 
-  // Etkinlik Formu State'leri
+  // ADIM 2: Etkinlik Detay State'leri
   const [title, setTitle] = useState("");
   const [password, setPassword] = useState("");
   const [eventDate, setEventDate] = useState(
@@ -42,10 +71,126 @@ export default function CreateEventPage() {
     })
   );
   const [extraNote, setExtraNote] = useState("");
-  const [creating, setCreating] = useState(false);
+  const [organizerKvkkConsent, setOrganizerKvkkConsent] = useState(false);
+  const [showOrganizerKvkkDetails, setShowOrganizerKvkkDetails] = useState(false);
+  const [copiedStep2AdminLink, setCopiedStep2AdminLink] = useState(false);
   const [formError, setFormError] = useState("");
 
-  // Lisans Doğrulama İşlemi
+  // ADIM 3: Canlı Tema & Renk Özelleştirme State'leri
+  const [selectedTheme, setSelectedTheme] = useState<ThemeSettings>(PACKAGE_DEFAULT_THEMES.wedding);
+  const [creating, setCreating] = useState(false);
+  const bgInputRef = useRef<HTMLInputElement>(null);
+
+  const handleCustomBgFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setFormError("Lütfen geçerli bir resim dosyası seçin.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = reader.result as string;
+      setSelectedTheme((prev) => ({
+        ...prev,
+        backgroundType: "image",
+        backgroundImageUrl: result,
+      }));
+    };
+    reader.readAsDataURL(file);
+  };
+
+  // ADIM 4: Oluşturulan Etkinlik Bilgileri
+  const [createdSlug, setCreatedSlug] = useState("");
+  const [origin, setOrigin] = useState("");
+  const [copiedGuestLink, setCopiedGuestLink] = useState(false);
+  const [copiedAdminLink, setCopiedAdminLink] = useState(false);
+  const [copiedSlideshowLink, setCopiedSlideshowLink] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      setOrigin(window.location.origin);
+      const urlParams = new URLSearchParams(window.location.search);
+      const urlKey = urlParams.get("key");
+      if (urlKey) {
+        const cleanKey = urlKey.trim().toUpperCase();
+        setLicenseKey(cleanKey);
+        setShowDirectKeyInput(true);
+        handleValidateLicense(cleanKey);
+      }
+    }
+  }, []);
+
+  // Etsy Siparişi Sorgulama & Lisans Getirme
+  const handleLookupOrder = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!buyerName.trim()) {
+      setLicenseError("Lütfen Etsy siparişinizdeki adınızı ve soyadınızı giriniz.");
+      return;
+    }
+    if (!orderNumber.trim()) {
+      setLicenseError("Lütfen Etsy sipariş numaranızı giriniz.");
+      return;
+    }
+
+    setIsLookingUpOrder(true);
+    setLicenseError("");
+
+    try {
+      const res = await fetch("/api/licenses/lookup-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          order_id: orderNumber.trim(),
+          buyer_name: buyerName.trim(),
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Sipariş bulunamadı.");
+      }
+
+      setRetrievedLicenseKey(data.license_key);
+      setLicenseKey(data.license_key);
+      setHasCopiedRetrievedKey(false);
+
+      // Etsy siparişinde özel detaylar varsa doldur
+      if (data.custom_details?.eventName) {
+        setTitle(data.custom_details.eventName);
+      } else if (!title && buyerName.trim()) {
+        setTitle(buyerName.trim());
+      }
+
+      if (data.custom_details?.eventDate) {
+        setEventDate(data.custom_details.eventDate);
+      }
+
+      if (data.custom_details?.welcomeNote) {
+        setExtraNote(data.custom_details.welcomeNote);
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Sipariş sorgulama hatası.";
+      setLicenseError(msg);
+    } finally {
+      setIsLookingUpOrder(false);
+    }
+  };
+
+  const handleCopyRetrievedLicense = () => {
+    if (!retrievedLicenseKey) return;
+    if (typeof window !== "undefined") {
+      navigator.clipboard.writeText(retrievedLicenseKey);
+      setHasCopiedRetrievedKey(true);
+    }
+  };
+
+  const handleProceedWithRetrievedLicense = () => {
+    if (!retrievedLicenseKey || !hasCopiedRetrievedKey) return;
+    handleValidateLicense(retrievedLicenseKey);
+  };
+
+  // Lisans Doğrulama
   const handleValidateLicense = async (keyToValidate?: string) => {
     const key = (keyToValidate || licenseKey).trim();
     if (!key) {
@@ -72,16 +217,29 @@ export default function CreateEventPage() {
       setVerifiedKey(data.license.license_key);
       setLicenseKey(data.license.license_key);
 
-      // Pakete uygun varsayılan başlık önerisi
+      // Pakete uygun varsayılan temayı yükle
+      const defaultTheme = PACKAGE_DEFAULT_THEMES[data.package.id as PackageType] || PACKAGE_DEFAULT_THEMES.wedding;
+      setSelectedTheme(defaultTheme);
+      if (defaultTheme.fontFamily) {
+        loadGoogleFontDynamic(defaultTheme.fontFamily);
+      }
+
+      // Pakete göre örnek başlık önerisi
       if (!title) {
         if (data.package.id === "wedding") {
           setTitle("Leyla & Can Düğünü");
         } else if (data.package.id === "newyear") {
           setTitle("2026 Yılbaşı Partisi");
+        } else if (data.package.id === "starter") {
+          setTitle("Doğum Günü Kutlaması");
+        } else if (data.package.id === "corporate") {
+          setTitle("2026 Şirket Yıllık Zirvesi");
         } else {
           setTitle("Büyük Kutlama Albümü");
         }
       }
+
+      setCurrentStep(2);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Lisans doğrulama hatası.";
       setLicenseError(msg);
@@ -92,31 +250,45 @@ export default function CreateEventPage() {
     }
   };
 
-  // Etkinlik Oluşturma Gönderimi
-  const handleCreateSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // Adım 2 Doğrulaması & 3. Adıma Geçiş (KVKK ve Şifre Zorunlu)
+  const handleProceedToTheme = () => {
     setFormError("");
+    if (!title.trim()) {
+      setFormError("Lütfen etkinlik adını girin.");
+      return;
+    }
+    if (password.length < 4) {
+      setFormError("Yönetici şifresi en az 4 karakter olmalıdır.");
+      return;
+    }
+    if (!organizerKvkkConsent) {
+      setFormError("Lütfen devam etmeden önce KVKK ve 72 saatlik veri imha taahhüdünü onaylayın.");
+      return;
+    }
+    setCurrentStep(3);
+  };
 
+  // Adım 3: Etkinliği Başlat ve Kaydet
+  const handleCreateSubmit = async () => {
     if (!verifiedKey) {
       setFormError("Öncelikle geçerli bir lisans anahtarı doğrulamalısınız.");
       return;
     }
 
     const cleanTitle = title.trim();
-    if (!cleanTitle) {
-      setFormError("Lütfen etkinlik adını girin.");
-      return;
-    }
-
-    if (password.length < 4) {
-      setFormError("Yönetici şifresi en az 4 karakter olmalıdır.");
-      return;
-    }
-
-    const cleanSlug = `${slugify(cleanTitle)}-${Math.random().toString(36).substring(2, 6)}`;
+    const cleanSlug = cleanSimpleSlug(cleanTitle) || `etkinlik-${Math.random().toString(36).substring(2, 6)}`;
     setCreating(true);
+    setFormError("");
 
     try {
+      const themePayload: ThemeSettings = {
+        ...selectedTheme,
+        welcomeTitle: `${cleanTitle} Albümüne Hoş Geldiniz`,
+        eventDate: eventDate.trim(),
+        extraNote: extraNote.trim(),
+        requireModeration: false,
+      };
+
       const res = await fetch("/api/events", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -127,6 +299,7 @@ export default function CreateEventPage() {
           license_key: verifiedKey,
           event_date: eventDate.trim(),
           extra_note: extraNote.trim() || undefined,
+          theme_settings: themePayload,
         }),
       });
 
@@ -139,242 +312,1218 @@ export default function CreateEventPage() {
         sessionStorage.setItem(`admin_auth_${cleanSlug}`, password);
       }
 
-      router.push(`/admin/${cleanSlug}`);
+      setCreatedSlug(cleanSlug);
+      setCurrentStep(4);
+
+      try {
+        confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+      } catch (c) {
+        console.log(c);
+      }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Bağlantı hatası.";
       setFormError(msg);
+    } finally {
       setCreating(false);
     }
   };
 
+  const copyText = (text: string, type: "guest" | "admin" | "slideshow") => {
+    if (typeof window !== "undefined") {
+      navigator.clipboard.writeText(text);
+      if (type === "guest") {
+        setCopiedGuestLink(true);
+        setTimeout(() => setCopiedGuestLink(false), 2000);
+      } else if (type === "admin") {
+        setCopiedAdminLink(true);
+        setTimeout(() => setCopiedAdminLink(false), 2000);
+      } else {
+        setCopiedSlideshowLink(true);
+        setTimeout(() => setCopiedSlideshowLink(false), 2000);
+      }
+    }
+  };
+
   return (
-    <div className="flex min-h-screen flex-col bg-white text-zinc-900">
+    <div className="flex min-h-screen flex-col bg-[#faf9f6] text-zinc-900 font-sans">
       <Navbar />
 
-      <main className="flex-1 flex items-center justify-center p-4 sm:p-6 bg-zinc-50/50">
-        <div className="w-full max-w-xl space-y-6">
-          {/* Başlık Alanı */}
-          <div className="text-center space-y-1.5">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-zinc-100 border border-zinc-200 text-xs font-semibold text-zinc-700 mb-1">
-              <ShieldCheck className="h-3.5 w-3.5 text-zinc-900" />
-              <span>Etsy Müşteri Aktivasyonu</span>
+      <main className="flex-1 flex flex-col items-center justify-center p-4 sm:p-8">
+        <div className={`w-full transition-all duration-300 ${currentStep === 3 ? "max-w-5xl" : "max-w-2xl"} space-y-8`}>
+          
+          {/* ÜST BAŞLIK */}
+          <div className="text-center space-y-2">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-zinc-200 text-xs font-semibold text-zinc-700 shadow-xs">
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+              <span>Etsy Müşteri Aktivasyon Sihirbazı</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-zinc-900">
-              Etkinliğinizi Başlatın
+              Canlı Fotoğraf Albümünüzü Kurun
             </h1>
-            <p className="text-xs sm:text-sm text-zinc-500 max-w-md mx-auto">
-              Etsy siparişinizle gelen lisans anahtarınızı girin ve paketinize özel canlı albümünüzü kurun.
+            <p className="text-xs sm:text-sm text-zinc-500 max-w-md mx-auto leading-relaxed">
+              Adım adım ilerleyerek etkinliğinizi 2 dakikada başlatın ve misafirlerinizden anında anı toplamaya başlayın.
             </p>
           </div>
 
-          {/* ADIM 1: LİSANS ANAHTARI DOĞRULAMA KARTI */}
-          <div className="rounded-3xl border border-zinc-200 bg-white p-6 sm:p-8 shadow-xs space-y-5">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-bold uppercase tracking-wider text-zinc-800 flex items-center gap-2">
-                <KeyRound className="h-4 w-4 text-amber-600" />
-                <span>1. Etsy Lisans Anahtarı</span>
-              </label>
-              {verifiedPackage && (
-                <span className="text-[11px] font-bold text-emerald-600 flex items-center gap-1">
-                  <CheckCircle2 className="h-3.5 w-3.5" /> Doğrulandı
-                </span>
-              )}
-            </div>
-
-            <div className="flex gap-2">
-              <input
-                type="text"
-                placeholder="Örn: WED-2026-TEST"
-                value={licenseKey}
-                onChange={(e) => {
-                  setLicenseKey(e.target.value);
-                  if (verifiedKey && e.target.value.trim().toUpperCase() !== verifiedKey) {
-                    setVerifiedPackage(null);
-                    setVerifiedKey(null);
-                  }
-                }}
-                disabled={validatingLicense}
-                className="flex-1 rounded-2xl border border-zinc-200 px-4 py-3 text-sm font-mono uppercase tracking-wider text-zinc-900 placeholder-zinc-400 focus:outline-none focus:border-zinc-900"
-              />
-              <button
-                type="button"
-                onClick={() => handleValidateLicense()}
-                disabled={validatingLicense || !licenseKey.trim()}
-                className="px-5 py-3 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
-              >
-                {validatingLicense ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <span>Doğrula</span>
-                )}
-              </button>
-            </div>
-
-            {/* Hızlı Test Lisansları Butonları */}
-            <div className="pt-1">
-              <p className="text-[10px] font-semibold text-zinc-400 mb-1.5 uppercase tracking-wider">
-                Hızlı Test İçin Örnek Lisanslar:
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {DEMO_LICENSES.map((demo) => (
-                  <button
-                    key={demo.key}
-                    type="button"
-                    onClick={() => {
-                      setLicenseKey(demo.key);
-                      handleValidateLicense(demo.key);
-                    }}
-                    className="text-[11px] font-mono px-2.5 py-1 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 transition-colors border border-zinc-200"
+          {/* ADIM İLERLEME ÇUBUĞU (STEPPER) */}
+          <div className="bg-white rounded-2xl border border-zinc-200 p-3 shadow-xs">
+            <div className="grid grid-cols-4 gap-2 text-center">
+              {[
+                { step: 1, title: "1. Lisans", desc: "Doğrulama" },
+                { step: 2, title: "2. Detaylar", desc: "Bilgiler & KVKK" },
+                { step: 3, title: "3. Tasarım", desc: "Canlı Önizleme" },
+                { step: 4, title: "4. Hazır!", desc: "QR & Linkler" },
+              ].map((item) => {
+                const isPassed = currentStep > item.step;
+                const isCurrent = currentStep === item.step;
+                return (
+                  <div
+                    key={item.step}
+                    className={`p-2 rounded-xl transition-all ${
+                      isCurrent
+                        ? "bg-zinc-900 text-white shadow-xs font-bold"
+                        : isPassed
+                        ? "bg-emerald-50 text-emerald-800 border border-emerald-100 font-medium"
+                        : "text-zinc-400 opacity-60"
+                    }`}
                   >
-                    {demo.key} <span className="text-zinc-400">({demo.package})</span>
-                  </button>
-                ))}
-              </div>
+                    <div className="flex items-center justify-center gap-1 text-xs">
+                      {isPassed && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />}
+                      <span>{item.title}</span>
+                    </div>
+                    <span className="hidden sm:block text-[10px] opacity-80">{item.desc}</span>
+                  </div>
+                );
+              })}
             </div>
-
-            {licenseError && (
-              <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                <span>{licenseError}</span>
-              </div>
-            )}
-
-            {/* Doğrulanmış Paket Özellik Rozeti */}
-            {verifiedPackage && (
-              <div className="p-4 rounded-2xl bg-zinc-50 border border-zinc-200 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${verifiedPackage.badgeColor}`}>
-                      {verifiedPackage.badge}
-                    </span>
-                    <span className="text-xs font-semibold text-zinc-900">
-                      {verifiedPackage.name}
-                    </span>
-                  </div>
-                  <span className="text-[11px] font-mono text-zinc-400">
-                    Lisans: {verifiedKey}
-                  </span>
-                </div>
-
-                <p className="text-xs text-zinc-600 leading-relaxed">
-                  {verifiedPackage.description}
-                </p>
-
-                <div className="grid grid-cols-3 gap-2 pt-1 text-[11px] text-zinc-600 font-medium">
-                  <div className="flex items-center gap-1.5">
-                    <Camera className="h-3.5 w-3.5 text-zinc-500" />
-                    <span>{verifiedPackage.photoLimit ? `${verifiedPackage.photoLimit} Foto Limit` : "Sınırsız Fotoğraf"}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <Tv className="h-3.5 w-3.5 text-zinc-500" />
-                    <span>{verifiedPackage.canLiveSlideshow ? "Canlı Projeksiyon ✓" : "Projeksiyon Yok"}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <Layers className="h-3.5 w-3.5 text-zinc-500" />
-                    <span>{verifiedPackage.canUploadCustomBg ? "Özel BG Yükleme ✓" : "Hazır Şablonlar"}</span>
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
 
-          {/* ADIM 2: ETKİNLİK FORMU (Sadece lisans doğrulandıktan sonra aktif) */}
-          {verifiedPackage && (
-            <div className="rounded-3xl border border-zinc-200 bg-white p-6 sm:p-8 shadow-xs space-y-5 animate-in fade-in slide-in-from-bottom-3 duration-300">
-              <label className="text-xs font-bold uppercase tracking-wider text-zinc-800 flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-amber-600" />
-                <span>2. Etkinlik Detayları</span>
-              </label>
+          {/* ADIM 1: ETSY SİPARİŞ DOĞRULAMA & LİSANS ALMA */}
+          {currentStep === 1 && (
+            <div className="rounded-3xl border border-zinc-200 bg-white p-6 sm:p-8 shadow-xs space-y-6">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <div className="h-7 w-7 rounded-xl bg-amber-50 flex items-center justify-center text-amber-600">
+                    <KeyRound className="h-4 w-4" />
+                  </div>
+                  <h2 className="text-base font-bold text-zinc-900">
+                    Adım 1: Etsy Siparişinizi Doğrulayın
+                  </h2>
+                </div>
+                <p className="text-xs text-zinc-500">
+                  Etsy faturanızdaki sipariş numaranızı ve adınızı girerek lisans anahtarınızı alın.
+                </p>
+              </div>
+
+              {licenseError && (
+                <div className="p-3 rounded-xl bg-rose-50 text-rose-700 text-xs font-medium border border-rose-200 flex items-center gap-2">
+                  <AlertCircle className="h-4 w-4 shrink-0 text-rose-500" />
+                  <span>{licenseError}</span>
+                </div>
+              )}
+
+              {/* SENARYO A: LİSANS BULUNDU / ÜRETİLDİ -> KOPYALAT VE DEVAM ET */}
+              {retrievedLicenseKey ? (
+                <div className="p-6 rounded-2xl bg-[#f5ede2] text-[#2c2825] space-y-4 border border-[#e2d5c3] shadow-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#8c6b45]">
+                      Etsy Siparişinize Özel Lisans Kodunuz
+                    </span>
+                    <span className="text-[11px] font-medium text-[#73685c] bg-[#ebdcc8] px-2.5 py-0.5 rounded-full border border-[#d8cfc2]">
+                      Tek Kullanımlık
+                    </span>
+                  </div>
+
+                  {/* KOD GÖSTERİMİ VE KOPYALAMA BUTONU */}
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                    <div className="flex-1 p-3.5 rounded-xl bg-white border border-[#d8cfc2] font-mono text-lg sm:text-xl font-bold text-[#2c2825] tracking-widest text-center select-all shadow-xs">
+                      {retrievedLicenseKey}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleCopyRetrievedLicense}
+                      className={`px-5 py-3.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shrink-0 shadow-xs ${
+                        hasCopiedRetrievedKey
+                          ? "bg-emerald-700 text-white"
+                          : "bg-[#2c2825] hover:bg-[#453e39] text-white"
+                      }`}
+                    >
+                      {hasCopiedRetrievedKey ? (
+                        <>
+                          <Check className="h-4 w-4 text-emerald-300" />
+                          <span>Kopyalandı!</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-4 w-4" />
+                          <span>Kodu Kopyala</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  {/* BİLGİLENDİRME & KOPYALAMADAN GEÇİLEMEZ UYARISI */}
+                  <div className="pt-1">
+                    {hasCopiedRetrievedKey ? (
+                      <p className="text-xs text-emerald-800 font-semibold flex items-center gap-1.5">
+                        <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                        <span>Lisans kodu kopyalandı! Aşağıdaki butona basarak kuruluma devam edebilirsiniz.</span>
+                      </p>
+                    ) : (
+                      <p className="text-xs text-[#8c6b45] font-semibold">
+                        * Kuruluma devam edebilmek için lütfen yukarıdaki &ldquo;Kodu Kopyala&rdquo; butonuna basınız.
+                      </p>
+                    )}
+                  </div>
+
+                  {/* DEVAM ET BUTONU (KOPYALANANA KADAR KİLİTLİ) */}
+                  <div className="pt-2">
+                    <button
+                      type="button"
+                      onClick={handleProceedWithRetrievedLicense}
+                      disabled={!hasCopiedRetrievedKey || validatingLicense}
+                      className={`w-full py-3.5 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                        hasCopiedRetrievedKey
+                          ? "bg-white hover:bg-zinc-100 text-zinc-950 shadow-md cursor-pointer"
+                          : "bg-zinc-800 text-zinc-500 border border-zinc-700 cursor-not-allowed opacity-60"
+                      }`}
+                    >
+                      {validatingLicense ? (
+                        <Loader2 className="h-4 w-4 animate-spin text-zinc-900" />
+                      ) : (
+                        <>
+                          <span>Kuruluma Devam Et & Bilgileri Gir</span>
+                          <ArrowRight className="h-4 w-4" />
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                /* SENARYO B: ETSY SİPARİŞ SORGULAMA FORMU */
+                <form onSubmit={handleLookupOrder} className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold text-zinc-700 mb-1">
+                        İsim Soyisim <span className="text-rose-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Örn: Leyla Kaya"
+                        value={buyerName}
+                        onChange={(e) => setBuyerName(e.target.value)}
+                        className="w-full rounded-2xl border border-zinc-200 px-4 py-3 text-sm text-zinc-900 focus:outline-none focus:border-zinc-900"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-zinc-700 mb-1">
+                        Etsy Sipariş Numarası <span className="text-rose-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Örn: 3849201847"
+                        value={orderNumber}
+                        onChange={(e) => setOrderNumber(e.target.value)}
+                        className="w-full rounded-2xl border border-zinc-200 px-4 py-3 text-sm font-mono text-zinc-900 focus:outline-none focus:border-zinc-900"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={isLookingUpOrder || !orderNumber.trim() || !buyerName.trim()}
+                    className="w-full py-3.5 px-4 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 shadow-sm"
+                  >
+                    {isLookingUpOrder ? (
+                      <Loader2 className="h-4 w-4 animate-spin text-amber-400" />
+                    ) : (
+                      <>
+                        <span>Siparişi Doğrula & Lisansımı Getir</span>
+                        <ArrowRight className="h-4 w-4" />
+                      </>
+                    )}
+                  </button>
+
+                  {/* DOĞRUDAN KOD GİRME ALANI TOGGLE */}
+                  <div className="pt-2 text-center">
+                    <button
+                      type="button"
+                      onClick={() => setShowDirectKeyInput(!showDirectKeyInput)}
+                      className="text-xs text-zinc-500 hover:text-zinc-800 underline underline-offset-2 cursor-pointer"
+                    >
+                      {showDirectKeyInput
+                        ? "Etsy Sipariş Formuna Geri Dön"
+                        : "Zaten bir lisans anahtarım var (Doğrudan Gir)"}
+                    </button>
+                  </div>
+
+                  {showDirectKeyInput && (
+                    <div className="p-4 rounded-2xl bg-zinc-50 border border-zinc-200 space-y-3 animate-in fade-in">
+                      <label className="block text-xs font-bold text-zinc-700">
+                        Doğrudan Lisans Anahtarı
+                      </label>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          placeholder="Örn: WED-2026-TEST"
+                          value={licenseKey}
+                          onChange={(e) => setLicenseKey(e.target.value)}
+                          className="flex-1 rounded-xl border border-zinc-200 px-3 py-2 text-xs font-mono uppercase"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleValidateLicense()}
+                          disabled={validatingLicense || !licenseKey.trim()}
+                          className="px-4 py-2 rounded-xl bg-zinc-900 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                        >
+                          Doğrula
+                        </button>
+                      </div>
+
+                      {/* Hızlı Test Lisansları */}
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {DEMO_LICENSES.map((lic) => (
+                          <button
+                            key={lic.key}
+                            type="button"
+                            onClick={() => {
+                              setLicenseKey(lic.key);
+                              handleValidateLicense(lic.key);
+                            }}
+                            className="px-2 py-0.5 rounded-lg border border-zinc-200 bg-white text-[10px] font-mono text-zinc-700 hover:bg-zinc-100 cursor-pointer"
+                          >
+                            {lic.key}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </form>
+              )}
+            </div>
+          )}
+
+          {/* ADIM 2: ETKİNLİK DETAYLARI & YÖNETİM PANELİ LİNKİ & KVKK */}
+          {currentStep === 2 && verifiedPackage && (
+            <div className="rounded-3xl border border-zinc-200 bg-white p-6 sm:p-8 shadow-xs space-y-6">
+              {/* Onaylanmış Paket Bilgisi */}
+              <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                  <span className="text-xs font-bold text-emerald-900">
+                    {verifiedPackage.name}
+                  </span>
+                </div>
+                <span className="text-[10px] font-mono font-bold text-emerald-700 px-2 py-0.5 rounded-md bg-white border border-emerald-200">
+                  {verifiedKey}
+                </span>
+              </div>
+
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <div className="h-7 w-7 rounded-xl bg-zinc-100 flex items-center justify-center text-zinc-700">
+                    <Calendar className="h-4 w-4" />
+                  </div>
+                  <h2 className="text-base font-bold text-zinc-900">
+                    Adım 2: Etkinlik Bilgileri ve Yönetici Paneli
+                  </h2>
+                </div>
+                <p className="text-xs text-zinc-500">
+                  Yönetici panelinizin adresini ve giriş şifrenizi belirleyin.
+                </p>
+              </div>
 
               {formError && (
-                <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+                <div className="p-3 rounded-xl bg-rose-50 text-rose-700 text-xs font-medium border border-rose-200">
                   {formError}
                 </div>
               )}
 
-              <form onSubmit={handleCreateSubmit} className="space-y-4">
-                {/* Etkinlik Adı */}
+              <div className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
-                    Etkinlik Adı
+                  <label className="block text-xs font-bold text-zinc-700 mb-1">
+                    Etkinlik / Çift Adı <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder="Örn: Leyla & Can Düğünü"
+                    placeholder="Örn: Leyla ve Ali"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    className="w-full rounded-2xl border border-zinc-200 px-4 py-3 text-sm text-zinc-900 focus:outline-none focus:border-zinc-900"
+                    className="w-full rounded-2xl border border-zinc-200 px-4 py-3 text-sm text-zinc-900 focus:outline-none focus:border-zinc-900 font-medium"
                   />
                 </div>
 
-                {/* Etkinlik Tarihi */}
-                <div>
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1.5 flex items-center gap-1.5">
-                    <Calendar className="h-3.5 w-3.5 text-zinc-400" />
-                    <span>Etkinlik Tarihi</span>
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Örn: 24 Ekim 2026"
-                    value={eventDate}
-                    onChange={(e) => setEventDate(e.target.value)}
-                    className="w-full rounded-2xl border border-zinc-200 px-4 py-3 text-sm text-zinc-900 focus:outline-none focus:border-zinc-900"
-                  />
+                {/* YÖNETİM PANELİ ADRESİ VE NOT ALINIZ UYARISI */}
+                <div className="p-4 rounded-2xl bg-amber-50/90 border border-amber-200 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
+                      <Lock className="h-3.5 w-3.5 text-amber-700" />
+                      <span>Yönetim Paneli Giriş Adresiniz:</span>
+                    </span>
+                    <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md">
+                      Düz & Kolay Link
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <div className="flex-1 p-2.5 rounded-xl bg-white border border-amber-200 font-mono text-xs sm:text-sm font-bold text-zinc-900 truncate select-all">
+                      {origin ? `${origin}/${cleanSimpleSlug(title) || "leylaveali"}/admin` : `/${cleanSimpleSlug(title) || "leylaveali"}/admin`}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const url = `${origin || ""}/${cleanSimpleSlug(title) || "leylaveali"}/admin`;
+                        if (typeof window !== "undefined") {
+                          navigator.clipboard.writeText(url);
+                          setCopiedStep2AdminLink(true);
+                          setTimeout(() => setCopiedStep2AdminLink(false), 2000);
+                        }
+                      }}
+                      className="px-3.5 py-2.5 rounded-xl bg-amber-900 hover:bg-amber-800 text-white text-xs font-bold transition-all cursor-pointer shrink-0 flex items-center gap-1 shadow-xs"
+                    >
+                      {copiedStep2AdminLink ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-emerald-300" />
+                          <span>Kopyalandı!</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" />
+                          <span>Adresi Kopyala</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  <p className="text-xs font-bold text-amber-950 flex items-center gap-1 pt-0.5">
+                    <span>⚠️ Lütfen yönetim panelinizin adresini not alınız!</span>
+                  </p>
                 </div>
 
-                {/* Misafirlere Özel Not */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-zinc-700 mb-1">
+                      Etkinlik Tarihi <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Örn: 24 Ekim 2026"
+                      value={eventDate}
+                      onChange={(e) => setEventDate(e.target.value)}
+                      className="w-full rounded-2xl border border-zinc-200 px-4 py-3 text-sm text-zinc-900 focus:outline-none focus:border-zinc-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-zinc-700 mb-1 flex items-center gap-1">
+                      <Lock className="h-3 w-3 text-zinc-500" />
+                      <span>Yönetici Şifreniz <span className="text-rose-500">*</span></span>
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      minLength={4}
+                      placeholder="En az 4 karakter"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="w-full rounded-2xl border border-zinc-200 px-4 py-3 text-sm text-zinc-900 focus:outline-none focus:border-zinc-900"
+                    />
+                  </div>
+                </div>
+
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
-                    Misafirlere Özel Not veya Açıklama (Opsiyonel)
+                  <label className="block text-xs font-bold text-zinc-700 mb-1">
+                    Misafir Karşılama Notu (Opsiyonel)
                   </label>
                   <input
                     type="text"
-                    placeholder="Örn: Fotoğraflarınızı gün boyunca buraya yükleyebilirsiniz!"
+                    placeholder="Örn: Fotoğraflarınızı canlı albüme hemen yükleyin!"
                     value={extraNote}
                     onChange={(e) => setExtraNote(e.target.value)}
                     className="w-full rounded-2xl border border-zinc-200 px-4 py-3 text-sm text-zinc-900 focus:outline-none focus:border-zinc-900"
                   />
                 </div>
 
-                {/* Yönetici Şifresi */}
-                <div>
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1.5 flex items-center gap-1.5">
-                    <Lock className="h-3.5 w-3.5 text-zinc-400" />
-                    <span>Yönetici Şifreniz</span>
-                  </label>
-                  <input
-                    type="password"
-                    required
-                    placeholder="Admin paneline giriş için şifre belirleyin"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full rounded-2xl border border-zinc-200 px-4 py-3 text-sm text-zinc-900 focus:outline-none focus:border-zinc-900"
-                  />
-                  <p className="text-[11px] text-zinc-400 mt-1">
-                    Bu şifreyi unutmayın; fotoğrafları toplu ZIP indirmek ve tasarımı düzenlemek için kullanacaksınız.
+                {/* KVKK & 72 SAAT İMHA TAAHHÜDÜ (TEK SATIR & AÇILIR PANEL) */}
+                <div className="rounded-2xl border border-zinc-200 bg-zinc-50/80 p-3.5 space-y-2.5 transition-all">
+                  <div className="flex items-center justify-between gap-3">
+                    <label className="flex items-center gap-2.5 cursor-pointer select-none text-xs font-semibold text-zinc-800">
+                      <input
+                        type="checkbox"
+                        required
+                        checked={organizerKvkkConsent}
+                        onChange={(e) => setOrganizerKvkkConsent(e.target.checked)}
+                        className="h-4 w-4 rounded border-zinc-300 text-zinc-900 focus:ring-zinc-900 cursor-pointer shrink-0"
+                      />
+                      <span>KVKK ve 72 Saatlik Otomatik Veri İmhası Taahhüdü</span>
+                      <span className="text-rose-500 font-bold">*</span>
+                    </label>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowOrganizerKvkkDetails(!showOrganizerKvkkDetails)}
+                      className="text-xs text-zinc-600 hover:text-zinc-900 underline underline-offset-2 cursor-pointer shrink-0 flex items-center gap-1"
+                    >
+                      <span>{showOrganizerKvkkDetails ? "Kapat" : "Metni Oku"}</span>
+                      {showOrganizerKvkkDetails ? (
+                        <ChevronUp className="h-3 w-3" />
+                      ) : (
+                        <ChevronDown className="h-3 w-3" />
+                      )}
+                    </button>
+                  </div>
+
+                  {showOrganizerKvkkDetails && (
+                    <div className="pt-2 border-t border-zinc-200 text-[11px] text-zinc-600 space-y-1.5 leading-relaxed animate-in fade-in">
+                      <p>• <strong>72 Saatlik Saklama:</strong> Yüklenen tüm fotoğraflar etkinlikten itibaren 72 saat sonra sunuculardan kalıcı olarak silinir.</p>
+                      <p>• <strong>ZIP Arşiv:</strong> Etkinlik bitiminde yönetim panelinizden tüm albümü tek tıkla indirebilirsiniz.</p>
+                      <p>• <strong>Kişisel Veri Koruması:</strong> Fotoğraflar şifreli saklanır ve üçüncü şahıslara aktarılmaz.</p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between gap-3 pt-3">
+                  <button
+                    type="button"
+                    onClick={() => setCurrentStep(1)}
+                    className="px-5 py-3 rounded-2xl border border-zinc-200 hover:bg-zinc-50 text-xs font-bold text-zinc-700 flex items-center gap-1.5 transition-all cursor-pointer"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    <span>Geri</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleProceedToTheme}
+                    className="px-6 py-3 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-sm"
+                  >
+                    <span>Tasarım Seçimine Geç</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ADIM 3: TEMA, RENK VE YANDA CANLI TELEFON ÖNİZLEMESİ */}
+          {currentStep === 3 && verifiedPackage && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              
+              {/* SOL SÜTUN: ÖZELLEŞTİRME KONTROLLERİ */}
+              <div className="lg:col-span-7 rounded-3xl border border-zinc-200 bg-white p-6 sm:p-7 shadow-xs space-y-5">
+                <div className="space-y-1 border-b border-zinc-100 pb-3">
+                  <div className="flex items-center gap-2">
+                    <div className="h-7 w-7 rounded-xl bg-purple-50 flex items-center justify-center text-purple-600">
+                      <Palette className="h-4 w-4" />
+                    </div>
+                    <h2 className="text-base font-bold text-zinc-900">
+                      Adım 3: Etkinlik Teması ve Arka Plan
+                    </h2>
+                  </div>
+                  <p className="text-xs text-zinc-500">
+                    Paketinize özel hazırlanmış temayı inceleyin, hazır arka planlardan seçin veya kendi fotoğrafınızı yükleyin.
                   </p>
                 </div>
 
-                {/* Gönder Butonu */}
-                <button
-                  type="submit"
-                  disabled={creating}
-                  className="w-full py-4 rounded-2xl bg-zinc-900 text-sm font-bold text-white hover:bg-zinc-800 transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg disabled:opacity-50 mt-2"
+                {/* 1. TEMA SABİTLEMESİ (MEGA BUNDLE HARİÇ SABİT, MEGA BUNDLE'DA TÜMÜ SERBEST) */}
+                {verifiedPackage.id === "mega_bundle" ? (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs font-bold uppercase tracking-wider text-purple-900 flex items-center gap-1.5">
+                        <Sparkles className="h-3.5 w-3.5 text-purple-600" />
+                        <span>Mega Bundle VIP: Tema Paleti Seçimi</span>
+                      </label>
+                      <span className="text-[10px] font-bold text-purple-700 bg-purple-100 px-2 py-0.5 rounded-md">
+                        Sınırsız Özgürlük
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      {[
+                        {
+                          name: "Adaçayı Yeşili",
+                          theme: PACKAGE_DEFAULT_THEMES.wedding,
+                          colors: ["#546e55", "#9bb59c", "#f4f6f3"],
+                        },
+                        {
+                          name: "Şeftali & Vanilya",
+                          theme: PACKAGE_DEFAULT_THEMES.starter,
+                          colors: ["#c86d51", "#e6b09c", "#faf5f0"],
+                        },
+                        {
+                          name: "Toz Mavi",
+                          theme: PACKAGE_DEFAULT_THEMES.newyear,
+                          colors: ["#3b6b88", "#93b8d1", "#f2f7fa"],
+                        },
+                        {
+                          name: "Pastel Antrasit",
+                          theme: PACKAGE_DEFAULT_THEMES.corporate,
+                          colors: ["#334155", "#94a3b8", "#f8fafc"],
+                        },
+                        {
+                          name: "Gül & Kaşmir",
+                          theme: PACKAGE_DEFAULT_THEMES.mega_bundle,
+                          colors: ["#94526d", "#d4a5b8", "#faf4f6"],
+                        },
+                      ].map((item, idx) => {
+                        const isSelected = selectedTheme.paletteId === item.theme.paletteId;
+                        return (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => {
+                              setSelectedTheme({
+                                ...selectedTheme,
+                                ...item.theme,
+                              });
+                              if (item.theme.fontFamily) loadGoogleFontDynamic(item.theme.fontFamily);
+                            }}
+                            className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                              isSelected
+                                ? "border-zinc-900 bg-zinc-50 ring-2 ring-zinc-900/10"
+                                : "border-zinc-200 hover:border-zinc-300 bg-white"
+                            }`}
+                          >
+                            <div className="flex items-center gap-1.5 mb-1.5">
+                              <div className="flex -space-x-1">
+                                {item.colors.map((c, cIdx) => (
+                                  <span
+                                    key={cIdx}
+                                    className="h-3 w-3 rounded-full border border-white shadow-xs"
+                                    style={{ backgroundColor: c }}
+                                  />
+                                ))}
+                              </div>
+                              {isSelected && <Check className="h-3 w-3 text-zinc-900 ml-auto" />}
+                            </div>
+                            <span className="text-[11px] font-semibold text-zinc-800 truncate">
+                              {item.name}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="p-4 rounded-2xl border border-zinc-200 bg-zinc-50/70 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-700 flex items-center gap-1.5">
+                        <Palette className="h-3.5 w-3.5 text-zinc-600" />
+                        <span>Paketinize Özel Sabit Tasarım</span>
+                      </span>
+                      <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100/80 px-2.5 py-0.5 rounded-md">
+                        {verifiedPackage.name}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-4 pt-1">
+                      <div className="space-y-0.5">
+                        <p className="text-xs font-bold text-zinc-900">
+                          {verifiedPackage.id === "wedding"
+                            ? "Zarif Pastel Adaçayı Yeşili & Keten Beji"
+                            : verifiedPackage.id === "newyear"
+                            ? "Pudra Mavisi & Kış Parıltısı Teması"
+                            : verifiedPackage.id === "starter"
+                            ? "Sıcak Pastel Şeftali & Vanilya Teması"
+                            : "Sade Kurumsal Net Beyaz & Tok Siyah Tasarımı"}
+                        </p>
+                        <p className="text-[11px] text-zinc-500">
+                          {verifiedPackage.id === "corporate"
+                            ? "Kongre, lansman ve kurumsal şirket etkinlikleri için net beyaz zemin, tok siyah tipografi ve sade kurumsal buton. Ekstra süsleme asla yok."
+                            : "Bu renk paleti ve tipografi konsepti paketinize özel olarak sabitlenmiştir."}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0 p-1.5 rounded-xl bg-white border border-zinc-200 shadow-xs">
+                        <span
+                          className="h-5 w-5 rounded-lg border border-black/10 shadow-xs"
+                          style={{ backgroundColor: selectedTheme.primaryColor }}
+                          title="Ana Buton Rengi"
+                        />
+                        <span
+                          className="h-5 w-5 rounded-lg border border-black/10 shadow-xs"
+                          style={{ backgroundColor: selectedTheme.secondaryColor }}
+                          title="İkincil Çerçeve Rengi"
+                        />
+                        <span
+                          className="h-5 w-5 rounded-lg border border-black/10 shadow-xs"
+                          style={{ backgroundColor: selectedTheme.backgroundColor }}
+                          title="Arka Plan Rengi"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Hızlı Pastel Renk Paletleri (Yönetim Panelindeki Gibi) */}
+                    {verifiedPackage.id !== "corporate" && (
+                      <div className="pt-2 border-t border-zinc-100 flex flex-wrap gap-1.5">
+                        {[
+                          { name: "🌿 Adaçayı & Keten", primary: "#546e55", secondary: "#9bb59c", tertiary: "#e1ebe0", bg: "#f4f6f3", text: "#202a21" },
+                          { name: "🌸 Gül Kurusu & Kaşmir", primary: "#9c5f6e", secondary: "#d59fa9", tertiary: "#f0dbe0", bg: "#f9f4f5", text: "#2b1b20" },
+                          { name: "🍑 Şeftali & Vanilya", primary: "#c86d51", secondary: "#e6b09c", tertiary: "#f3e3d9", bg: "#faf5f0", text: "#382923" },
+                          { name: "❄️ Kar Mavisi & Buz", primary: "#4f728c", secondary: "#9ec0d6", tertiary: "#deedf5", bg: "#f0f5f9", text: "#1d2933" },
+                          { name: "🪻 Lavanta & Leylak", primary: "#71638a", secondary: "#b2a5c9", tertiary: "#e5e0ee", bg: "#f5f3f8", text: "#262030" },
+                          { name: "☕ Ilık Yulaf & Latte", primary: "#9e6f54", secondary: "#d4a991", tertiary: "#ece0d6", bg: "#f8f5f0", text: "#32231a" },
+                        ].map((p) => (
+                          <button
+                            key={p.name}
+                            type="button"
+                            onClick={() =>
+                              setSelectedTheme((prev) => ({
+                                ...prev,
+                                primaryColor: p.primary,
+                                buttonColor: p.primary,
+                                secondaryColor: p.secondary,
+                                accentColor: p.secondary,
+                                tertiaryColor: p.tertiary,
+                                backgroundColor: p.bg,
+                                textColor: p.text,
+                              }))
+                            }
+                            className="px-2 py-1 rounded-lg text-[10px] font-semibold border border-zinc-200 hover:border-zinc-400 bg-white shadow-2xs transition-all cursor-pointer flex items-center gap-1.5"
+                          >
+                            <span className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: p.primary }} />
+                            <span>{p.name}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* 2. PAKETE ÖZEL SABİT ARKA PLAN RESİMLERİ (SEÇİM) */}
+                <div className="space-y-2 pt-2 border-t border-zinc-100">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-bold uppercase tracking-wider text-zinc-700 flex items-center gap-1.5">
+                      <ImageIcon className="h-3.5 w-3.5 text-zinc-500" />
+                      <span>
+                        {verifiedPackage.id === "wedding"
+                          ? "Düğün & Romantik Hazır Arka Planlar"
+                          : verifiedPackage.id === "newyear"
+                          ? "Yılbaşı & Parti Hazır Arka Planları"
+                          : verifiedPackage.id === "starter"
+                          ? "Kutlama & Parti Hazır Arka Planları"
+                          : verifiedPackage.id === "corporate"
+                          ? "Kurumsal Arka Plan Seçenekleri (İsteğe Bağlı)"
+                          : "VIP Hazır Arka Plan Seçenekleri"}
+                      </span>
+                    </label>
+                    <span className="text-[10px] text-zinc-400">
+                      {verifiedPackage.id === "corporate" ? "Varsayılan Net Beyaz" : "1 Tıkla Seçin"}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {(PACKAGE_CURATED_BACKGROUNDS[verifiedPackage.id as PackageType] || PACKAGE_CURATED_BACKGROUNDS.wedding).map((bg) => {
+                      const isSelected = (!bg.url && !selectedTheme.backgroundImageUrl) || (Boolean(bg.url) && selectedTheme.backgroundImageUrl === bg.url);
+                      return (
+                        <button
+                          key={bg.id}
+                          type="button"
+                          onClick={() => {
+                            if (!bg.url) {
+                              setSelectedTheme((prev) => ({
+                                ...prev,
+                                backgroundType: "color",
+                                backgroundImageUrl: "",
+                                backgroundColor: "#ffffff",
+                              }));
+                            } else {
+                              setSelectedTheme((prev) => ({
+                                ...prev,
+                                backgroundType: "image",
+                                backgroundImageUrl: bg.url,
+                              }));
+                            }
+                          }}
+                          className={`group relative rounded-xl overflow-hidden border-2 transition-all cursor-pointer aspect-video sm:aspect-square flex flex-col justify-end text-left ${
+                            isSelected
+                              ? "border-zinc-900 ring-2 ring-zinc-900/20 shadow-md scale-[1.02]"
+                              : "border-zinc-200 hover:border-zinc-400 opacity-80 hover:opacity-100"
+                          }`}
+                        >
+                          {bg.url ? (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img
+                              src={bg.thumb || bg.url}
+                              alt={bg.name}
+                              className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            />
+                          ) : (
+                            <div className="absolute inset-0 bg-white border border-zinc-200 flex flex-col items-center justify-center p-2 text-center">
+                              <span className="text-xs font-bold text-zinc-900">Net Beyaz</span>
+                              <span className="text-[9px] text-zinc-400">Sade Zemin</span>
+                            </div>
+                          )}
+
+                          <div className="relative z-10 p-1.5 bg-gradient-to-t from-black/80 via-black/40 to-transparent w-full">
+                            <span className="text-[10px] font-semibold text-white block truncate leading-tight drop-shadow-sm">
+                              {bg.name}
+                            </span>
+                          </div>
+                          {isSelected && (
+                            <div className="absolute top-1.5 right-1.5 h-4 w-4 rounded-full bg-zinc-900 text-white flex items-center justify-center shadow">
+                              <Check className="h-2.5 w-2.5" />
+                            </div>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 3. KENDİ RESMİNİ YÜKLEME (TÜM PAKETLER İÇİN AKTİF) */}
+                <div className="space-y-2 pt-2 border-t border-zinc-100">
+                  <input
+                    ref={bgInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleCustomBgFileChange}
+                  />
+
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-zinc-50 border border-zinc-200">
+                    <div className="space-y-0.5">
+                      <span className="text-xs font-bold text-zinc-900 flex items-center gap-1.5">
+                        <Upload className="h-3.5 w-3.5 text-zinc-700" />
+                        <span>Kendi Özel Arka Plan Resminizi Yükleyin</span>
+                      </span>
+                      <p className="text-[11px] text-zinc-500">
+                        Cihazınızdan nişan, davetiye veya istediğiniz özel bir görseli yükleyebilirsiniz.
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => bgInputRef.current?.click()}
+                      className="px-4 py-2.5 rounded-xl bg-white border border-zinc-300 hover:bg-zinc-100 text-xs font-bold text-zinc-800 transition-all cursor-pointer shrink-0 flex items-center justify-center gap-1.5 shadow-xs"
+                    >
+                      <Camera className="h-3.5 w-3.5" />
+                      <span>Resim Seç / Yükle</span>
+                    </button>
+                  </div>
+
+                  {/* Arka Plan Bulanıklığı (Blur) Slider */}
+                  <div className="flex items-center justify-between gap-3 px-1 pt-1 text-xs">
+                    <div className="flex items-center gap-1.5 text-zinc-600">
+                      <Sliders className="h-3.5 w-3.5" />
+                      <span className="text-[11px] font-semibold">Arka Plan Bulanıklık Seviyesi:</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="range"
+                        min="0"
+                        max="16"
+                        step="1"
+                        value={selectedTheme.backgroundBlur ?? 6}
+                        onChange={(e) =>
+                          setSelectedTheme({
+                            ...selectedTheme,
+                            backgroundBlur: parseInt(e.target.value, 10),
+                          })
+                        }
+                        className="w-28 sm:w-36 accent-zinc-900 cursor-pointer"
+                      />
+                      <span className="text-[11px] font-mono font-bold text-zinc-700 w-7 text-right">
+                        {selectedTheme.backgroundBlur ?? 6}px
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 4. YAZI TİPİ (GOOGLE FONTS) */}
+                <div className="space-y-1.5 pt-2 border-t border-zinc-100">
+                  <label className="text-xs font-bold uppercase tracking-wider text-zinc-700 flex items-center gap-1.5">
+                    <Type className="h-3.5 w-3.5 text-zinc-500" />
+                    <span>Yazı Tipi (Google Fonts)</span>
+                  </label>
+                  <select
+                    value={selectedTheme.fontFamily || "Playfair Display"}
+                    onChange={(e) => {
+                      const newFont = e.target.value;
+                      loadGoogleFontDynamic(newFont);
+                      setSelectedTheme({ ...selectedTheme, fontFamily: newFont });
+                    }}
+                    className="w-full rounded-xl border border-zinc-200 px-3 py-2 text-xs text-zinc-900 focus:outline-none focus:border-zinc-900 bg-white cursor-pointer"
+                  >
+                    {[
+                      "Playfair Display",
+                      "Great Vibes",
+                      "Cormorant Garamond",
+                      "Dancing Script",
+                      "Outfit",
+                      "Montserrat",
+                      "Cinzel",
+                      "Lora",
+                      "Caveat",
+                      "Alex Brush",
+                      "Bodoni Moda",
+                      "Parisienne",
+                      "Plus Jakarta Sans",
+                    ].map((font) => (
+                      <option key={font} value={font}>
+                        {font}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Navigasyon Butonları */}
+                <div className="flex items-center justify-between pt-2 border-t border-zinc-100">
+                  <button
+                    type="button"
+                    onClick={() => setCurrentStep(2)}
+                    className="px-4 py-2.5 rounded-xl border border-zinc-200 text-xs font-semibold text-zinc-600 hover:bg-zinc-50 flex items-center gap-1.5 transition-all cursor-pointer"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    <span>Bilgilere Dön</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleCreateSubmit}
+                    disabled={creating}
+                    className="px-6 py-3.5 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-md disabled:opacity-50"
+                  >
+                    {creating ? (
+                      <Loader2 className="h-4 w-4 animate-spin text-amber-400" />
+                    ) : (
+                      <>
+                        <span>Etkinliği Başlat ve Canlıya Al 🚀</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* SAĞ SÜTUN: 1:1 CANLI MOBİL TELEFON ÖNİZLEMESİ */}
+              <div className="lg:col-span-5 flex flex-col items-center sticky top-24">
+                <div className="w-full max-w-[320px] rounded-[44px] p-2.5 shadow-2xl border-4 border-zinc-800 bg-zinc-950">
+                  <div
+                    className="rounded-[34px] min-h-[550px] flex flex-col justify-between overflow-hidden relative text-center shadow-inner"
+                    style={{
+                      backgroundColor: selectedTheme.backgroundColor || "#f4f6f3",
+                      color: selectedTheme.textColor || "#202a21",
+                    }}
+                  >
+                    {/* Arka Plan Görseli / Blur Katmanı */}
+                    {selectedTheme.backgroundType === "image" && selectedTheme.backgroundImageUrl && (
+                      <div
+                        className="absolute inset-0 bg-cover bg-center pointer-events-none transition-all duration-500"
+                        style={{ backgroundImage: `url(${selectedTheme.backgroundImageUrl})` }}
+                      >
+                        <div
+                          className="absolute inset-0 transition-all duration-300"
+                          style={{
+                            backgroundColor: selectedTheme.backgroundColor
+                              ? `${selectedTheme.backgroundColor}d5`
+                              : "rgba(244, 246, 243, 0.88)",
+                            backdropFilter: `blur(${selectedTheme.backgroundBlur ?? 5}px)`,
+                            WebkitBackdropFilter: `blur(${selectedTheme.backgroundBlur ?? 5}px)`,
+                          }}
+                        />
+                      </div>
+                    )}
+
+                    {/* Telefon Çentiği */}
+                    <div className="relative z-20 pt-2 pb-1">
+                      <div className="w-20 h-3.5 bg-black/80 rounded-full mx-auto" />
+                    </div>
+
+                    {/* Üst Bar */}
+                    <div className="relative z-10 px-4 py-1.5 flex items-center justify-between border-b border-black/5">
+                      <span
+                        className="text-[9px] font-bold tracking-wider uppercase truncate max-w-[170px]"
+                        style={{ color: selectedTheme.textColor || "inherit", opacity: 0.8 }}
+                      >
+                        {title || "Etkinlik Albümü"}
+                      </span>
+                      <span className="text-[9px] opacity-70">🔒</span>
+                    </div>
+
+                    {/* İçerik */}
+                    <div className="relative z-10 flex-1 px-4 py-3 space-y-2.5 flex flex-col justify-center">
+                      {/* Tarih Rozeti */}
+                      {eventDate && (
+                        <div className="flex justify-center">
+                          <span
+                            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold shadow-xs backdrop-blur-md"
+                            style={{
+                              backgroundColor: selectedTheme.secondaryColor ? `${selectedTheme.secondaryColor}30` : "rgba(0,0,0,0.06)",
+                              color: selectedTheme.secondaryColor || selectedTheme.textColor || "#202a21",
+                              border: `1px solid ${selectedTheme.secondaryColor ? `${selectedTheme.secondaryColor}60` : "rgba(0,0,0,0.12)"}`,
+                            }}
+                          >
+                            {verifiedPackage.id === "corporate" ? eventDate : `📅 ${eventDate}`}
+                          </span>
+                        </div>
+                      )}
+
+                      {/* Başlık */}
+                      <h4
+                        className={`text-xl leading-tight px-1 ${verifiedPackage.id === "corporate" ? "font-extrabold tracking-tight text-zinc-950" : "font-bold tracking-tight"}`}
+                        style={{
+                          color: selectedTheme.textColor,
+                          fontFamily: selectedTheme.fontFamily || (verifiedPackage.id === "corporate" ? "Inter, sans-serif" : "inherit"),
+                        }}
+                      >
+                        {title || (verifiedPackage.id === "corporate" ? "Kurumsal Etkinlik Albümü" : "Albümünüze Hoş Geldiniz")}
+                      </h4>
+
+                      {/* Karşılama Mesajı */}
+                      <p
+                        className="text-[10px] leading-relaxed opacity-85 px-1"
+                        style={{ color: selectedTheme.textColor }}
+                      >
+                        {selectedTheme.welcomeMessage || (verifiedPackage.id === "corporate" ? "Etkinlik fotoğraflarınızı doğrudan albüme yükleyin." : "Bu özel günden yakaladığınız en tatlı anları bizimle paylaşın.")}
+                      </p>
+
+                      {/* Ekstra Not Kutusu */}
+                      {extraNote && (
+                        <div
+                          className="p-1.5 rounded-xl text-[9px] backdrop-blur-md shadow-xs"
+                          style={{
+                            backgroundColor: selectedTheme.tertiaryColor ? `${selectedTheme.tertiaryColor}25` : "rgba(0,0,0,0.05)",
+                            color: selectedTheme.textColor,
+                            border: `1px dashed ${selectedTheme.tertiaryColor ? `${selectedTheme.tertiaryColor}70` : "rgba(0,0,0,0.15)"}`,
+                          }}
+                        >
+                          {verifiedPackage.id === "corporate" ? extraNote : `💬 ${extraNote}`}
+                        </div>
+                      )}
+
+                      {/* Buton */}
+                      <div className="pt-1">
+                        <div
+                          className="w-full py-2.5 px-3 rounded-xl text-center text-xs font-bold shadow-md flex items-center justify-center gap-1.5"
+                          style={{
+                            backgroundColor: selectedTheme.primaryColor || selectedTheme.buttonColor,
+                            color: selectedTheme.buttonTextColor || "#ffffff",
+                          }}
+                        >
+                          <span>{verifiedPackage.id === "corporate" ? "Fotoğraf Yükle" : "📷 Fotoğraf Çek / Yükle"}</span>
+                        </div>
+                      </div>
+
+                      {/* Canlı Akış Önizlemesi */}
+                      <div className="pt-1">
+                        <div className="text-[8px] font-bold uppercase tracking-wider opacity-60 mb-1 text-left">
+                          Canlı Galeri
+                        </div>
+                        <div className="grid grid-cols-3 gap-1 opacity-90">
+                          {verifiedPackage.id === "corporate" ? (
+                            <>
+                              <div className="aspect-square rounded-lg bg-zinc-100 border border-zinc-200 flex items-center justify-center text-[10px] font-mono text-zinc-500 font-semibold">
+                                01
+                              </div>
+                              <div className="aspect-square rounded-lg bg-zinc-100 border border-zinc-200 flex items-center justify-center text-[10px] font-mono text-zinc-500 font-semibold">
+                                02
+                              </div>
+                              <div className="aspect-square rounded-lg bg-zinc-100 border border-zinc-200 flex items-center justify-center text-[10px] font-mono text-zinc-500 font-semibold">
+                                03
+                              </div>
+                            </>
+                          ) : (
+                            <>
+                              <div
+                                className="aspect-square rounded-lg flex items-center justify-center text-[10px]"
+                                style={{
+                                  backgroundColor: selectedTheme.tertiaryColor ? `${selectedTheme.tertiaryColor}40` : "rgba(0,0,0,0.05)",
+                                  border: `1px solid ${selectedTheme.secondaryColor ? `${selectedTheme.secondaryColor}40` : "rgba(0,0,0,0.1)"}`,
+                                }}
+                              >
+                                🌸
+                              </div>
+                              <div
+                                className="aspect-square rounded-lg flex items-center justify-center text-[10px]"
+                                style={{
+                                  backgroundColor: selectedTheme.tertiaryColor ? `${selectedTheme.tertiaryColor}40` : "rgba(0,0,0,0.05)",
+                                  border: `1px solid ${selectedTheme.secondaryColor ? `${selectedTheme.secondaryColor}40` : "rgba(0,0,0,0.1)"}`,
+                                }}
+                              >
+                                🥂
+                              </div>
+                              <div
+                                className="aspect-square rounded-lg flex items-center justify-center text-[10px]"
+                                style={{
+                                  backgroundColor: selectedTheme.tertiaryColor ? `${selectedTheme.tertiaryColor}40` : "rgba(0,0,0,0.05)",
+                                  border: `1px solid ${selectedTheme.secondaryColor ? `${selectedTheme.secondaryColor}40` : "rgba(0,0,0,0.1)"}`,
+                                }}
+                              >
+                                ✨
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Alt Çubuk */}
+                    <div className="relative z-10 pb-2">
+                      <div className="w-20 h-1 rounded-full mx-auto opacity-30 bg-current" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ADIM 4: TEBRİKLER! KURULUM TAMAMLANDI */}
+          {currentStep === 4 && (
+            <div className="rounded-3xl border border-zinc-200 bg-white p-6 sm:p-8 shadow-sm space-y-6">
+              <div className="text-center space-y-2 pb-4 border-b border-zinc-100">
+                <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center mx-auto text-xl border border-emerald-100">
+                  <CheckCircle2 className="h-6 w-6 text-emerald-600" />
+                </div>
+                <h2 className="text-xl sm:text-2xl font-bold text-zinc-900">
+                  Etkinlik Albümünüz Başarıyla Oluşturuldu
+                </h2>
+                <p className="text-xs text-zinc-500 max-w-md mx-auto">
+                  Aşağıdaki bağlantıları kaydedebilir ve doğrudan yönetici panelinize geçebilirsiniz.
+                </p>
+              </div>
+
+              {/* 72 SAAT VERİ SAKLAMA BİLGİLENDİRMESİ (SADE & NET) */}
+              <div className="p-4 rounded-2xl border border-zinc-200 bg-zinc-50/80 space-y-1.5 text-xs">
+                <div className="flex items-center gap-2 font-bold text-zinc-900">
+                  <Clock className="h-4 w-4 text-zinc-700 shrink-0" />
+                  <span>72 Saatlik Otomatik Saklama Süresi</span>
+                </div>
+                <p className="text-xs leading-relaxed text-zinc-600">
+                  Gizlilik ilkeleri gereği tüm fotoğraflar etkinlik tarihinden <strong>72 saat sonra sistemden kalıcı olarak silinir</strong>. Bu süre dolmadan önce Yönetici Panelindeki <strong>&ldquo;Tüm Fotoğrafları ZIP Olarak İndir&rdquo;</strong> butonunu kullanarak fotoğraflarınızı bilgisayarınıza kaydedebilirsiniz.
+                </p>
+              </div>
+
+              {/* 3 ÖNEMLİ BAĞLANTI KARTI */}
+              <div className="space-y-4">
+                {/* 1. YÖNETİCİ PANELİ */}
+                <div className="p-5 rounded-2xl border border-zinc-300 bg-white shadow-xs space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-zinc-900 flex items-center gap-1.5">
+                      <Lock className="h-4 w-4 text-zinc-700" />
+                      <span>Yönetici Paneli</span>
+                    </span>
+                    <span className="text-[11px] font-mono text-zinc-600 bg-zinc-100 px-2 py-0.5 rounded border border-zinc-200">
+                      Şifreniz: {password}
+                    </span>
+                  </div>
+
+                  <p className="text-xs text-zinc-500">
+                    Fotoğrafları onaylamak, albüm tasarımını düzenlemek ve fotoğrafları ZIP olarak indirmek için bu adresi kullanın:
+                  </p>
+
+                  <div className="flex items-center gap-2">
+                    <div className="flex-1 p-3 rounded-xl bg-zinc-50 border border-zinc-200 font-mono text-xs text-zinc-900 truncate select-all">
+                      {origin ? `${origin}/${createdSlug}/admin` : `/${createdSlug}/admin`}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => copyText(`${origin || ""}/${createdSlug}/admin`, "admin")}
+                      className="px-3.5 py-3 rounded-xl border border-zinc-200 hover:bg-zinc-100 text-xs font-semibold text-zinc-700 flex items-center gap-1.5 transition-all cursor-pointer shrink-0"
+                    >
+                      {copiedAdminLink ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
+                      <span>{copiedAdminLink ? "Kopyalandı" : "Kopyala"}</span>
+                    </button>
+                  </div>
+
+                  <Link
+                    href={`/${createdSlug}/admin`}
+                    className="inline-flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-zinc-900 text-white text-xs font-bold hover:bg-zinc-800 transition-all shadow-sm"
+                  >
+                    <span>Yönetici Paneline Git</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+
+                {/* 2. MİSAFİR YÜKLEME SAYFASI */}
+                <div className="p-5 rounded-2xl border border-zinc-200 bg-white shadow-xs space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-zinc-900 flex items-center gap-1.5">
+                      <Camera className="h-4 w-4 text-zinc-700" />
+                      <span>Misafir Fotoğraf Yükleme Bağlantısı</span>
+                    </span>
+                  </div>
+
+                  <p className="text-xs text-zinc-500">
+                    Davetlilerinizin telefonlarından fotoğraf yüklemesi için bu bağlantıyı veya QR kodunu paylaşın:
+                  </p>
+
+                  <div className="flex items-center gap-2">
+                    <div className="flex-1 p-3 rounded-xl bg-zinc-50 border border-zinc-200 font-mono text-xs text-zinc-900 truncate select-all">
+                      {origin ? `${origin}/e/${createdSlug}` : `/e/${createdSlug}`}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => copyText(`${origin || ""}/e/${createdSlug}`, "guest")}
+                      className="px-3.5 py-3 rounded-xl border border-zinc-200 hover:bg-zinc-100 text-xs font-semibold text-zinc-700 flex items-center gap-1.5 transition-all cursor-pointer shrink-0"
+                    >
+                      {copiedGuestLink ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
+                      <span>{copiedGuestLink ? "Kopyalandı" : "Kopyala"}</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* 3. CANLI PROJEKSİYON (SLIDESHOW) */}
+                <div className="p-5 rounded-2xl border border-zinc-200 bg-white shadow-xs space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-zinc-900 flex items-center gap-1.5">
+                      <Tv className="h-4 w-4 text-zinc-700" />
+                      <span>Canlı Projeksiyon Ekranı</span>
+                    </span>
+                  </div>
+
+                  <p className="text-xs text-zinc-500">
+                    Düğün veya parti salonundaki dev ekrana, televizyona veya projeksiyona yansıtmak için:
+                  </p>
+
+                  <div className="flex items-center gap-2">
+                    <div className="flex-1 p-3 rounded-xl bg-zinc-50 border border-zinc-200 font-mono text-xs text-zinc-900 truncate select-all">
+                      {origin ? `${origin}/e/${createdSlug}/slideshow` : `/e/${createdSlug}/slideshow`}
+                    </div>
+                    <a
+                      href={`/e/${createdSlug}/slideshow`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-4 py-3 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-xs font-semibold text-zinc-800 flex items-center gap-1.5 transition-all shrink-0"
+                    >
+                      <span>Ekranı Aç</span>
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              {/* QR KOD İNDİRME */}
+              <div className="p-5 rounded-2xl border border-zinc-200 bg-zinc-50/60 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="flex items-center gap-3.5">
+                  <div className="p-2.5 rounded-xl bg-white border border-zinc-200 shadow-xs shrink-0">
+                    <QRCodeSVG
+                      value={origin ? `${origin}/e/${createdSlug}` : ""}
+                      size={64}
+                    />
+                  </div>
+                  <div className="space-y-0.5 text-left">
+                    <p className="text-xs font-bold text-zinc-900">QR Kodunuz Hazır</p>
+                    <p className="text-xs text-zinc-500">
+                      Masa tabelalarına veya davetiyelere basmak için Yönetici Panelinden yüksek çözünürlüklü olarak indirebilirsiniz.
+                    </p>
+                  </div>
+                </div>
+
+                <Link
+                  href="/guide"
+                  target="_blank"
+                  className="px-4 py-2.5 rounded-xl bg-white border border-zinc-200 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 transition-all shrink-0 flex items-center gap-1.5 shadow-xs"
                 >
-                  {creating ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>Etkinliğiniz Hazırlanıyor...</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Canlı Albümü Başlat & Panele Geç</span>
-                      <ArrowRight className="h-4 w-4" />
-                    </>
-                  )}
-                </button>
-              </form>
+                  <span>Masa Kartı Şablonlarını Gör</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
             </div>
           )}
         </div>

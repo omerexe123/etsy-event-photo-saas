@@ -52,8 +52,10 @@ export default function SlideshowClient({ event }: SlideshowClientProps) {
       const res = await fetch(`/api/events/${event.slug}/photos`);
       if (res.ok) {
         const data = await res.json();
-        if (data.photos && data.photos.length > 0) {
-          setPhotos(data.photos);
+        if (data.photos) {
+          // Dev projeksiyon ekranına yalnızca onaylanmış güvenli fotoğrafları yansıt
+          const approved = data.photos.filter((p: PhotoItem) => p.is_approved !== false);
+          setPhotos(approved);
         }
       }
     } catch (e) {
