@@ -24,8 +24,8 @@ export default function DigitalCardClient({ event }: DigitalCardClientProps) {
   const [copied, setCopied] = useState(false);
   const [showQrModal, setShowQrModal] = useState(false);
 
-  const eventUrl = `${origin || "https://etsy-fofo.com"}/e/${event.slug}`;
-  const cardUrl = `${origin || "https://etsy-fofo.com"}/e/${event.slug}/card`;
+  const eventUrl = `${origin || "https://etsy-event-photo-saas-production.up.railway.app"}/e/${event.slug}`;
+  const cardUrl = `${origin || "https://etsy-event-photo-saas-production.up.railway.app"}/e/${event.slug}/card`;
 
   const handleCopyLink = async () => {
     try {

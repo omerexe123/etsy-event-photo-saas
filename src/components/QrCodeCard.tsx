@@ -58,7 +58,7 @@ export default function QrCodeCard({ slug, title }: QrCodeCardProps) {
             <div className="p-5 bg-white rounded-3xl shadow-lg border border-zinc-200/80 flex items-center justify-center transition-transform hover:scale-105 duration-300">
               <div ref={qrRef}>
                 <QRCodeCanvas
-                  value={guestUrl || `https://example.com/e/${slug}`}
+                  value={guestUrl || `https://etsy-event-photo-saas-production.up.railway.app/e/${slug}`}
                   size={230}
                   level="H"
                   includeMargin={true}
@@ -154,7 +154,7 @@ export default function QrCodeCard({ slug, title }: QrCodeCardProps) {
           Bu unutulmaz günde çektiğiniz tüm kareleri canlı albümümüze ekleyin!
         </p>
         <div className="inline-block p-6 border-4 border-black rounded-3xl mb-6 shadow-xl">
-          <QRCodeCanvas value={guestUrl || `https://example.com/e/${slug}`} size={300} level="H" />
+          <QRCodeCanvas value={guestUrl || `https://etsy-event-photo-saas-production.up.railway.app/e/${slug}`} size={300} level="H" />
         </div>
         <p className="text-base font-bold text-gray-900 font-sans">
           Kameranızı açıp QR kodu okutun

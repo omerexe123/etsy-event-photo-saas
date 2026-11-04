@@ -107,10 +107,11 @@ function GuideContent() {
 
   const computedSlug = eventSlug || (eventName ? slugify(eventName) : "etkinlik-adiniz");
   const currentKey = licenseKey || "WED-8D706E-2026";
-  const fullCreateUrl = `${origin || "http://localhost:3000"}/create?key=${encodeURIComponent(currentKey)}`;
-  const fullAdminUrl = `${origin || "http://localhost:3000"}/${computedSlug}/admin`;
-  const fullGuestUrl = `${origin || "http://localhost:3000"}/e/${computedSlug}`;
-  const fullSlideshowUrl = `${origin || "http://localhost:3000"}/e/${computedSlug}/slideshow`;
+  const productionBase = origin || "https://etsy-event-photo-saas-production.up.railway.app";
+  const fullCreateUrl = `${productionBase}/create?key=${encodeURIComponent(currentKey)}`;
+  const fullAdminUrl = `${productionBase}/${computedSlug}/admin`;
+  const fullGuestUrl = `${productionBase}/e/${computedSlug}`;
+  const fullSlideshowUrl = `${productionBase}/e/${computedSlug}/slideshow`;
 
   // Müşteriye Gönderilecek PDF'i İndir
   const handleDownloadPdf = async () => {

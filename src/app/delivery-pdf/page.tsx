@@ -25,7 +25,7 @@ export default function DeliveryPdfPage() {
     }
   }, []);
 
-  const fullCreateUrl = `${origin || "http://localhost:3000"}/create`;
+  const fullCreateUrl = `${origin || "https://etsy-event-photo-saas-production.up.railway.app"}/create`;
 
   const handleDownloadPdf = async () => {
     setIsDownloading(true);
@@ -300,7 +300,7 @@ export default function DeliveryPdfPage() {
                     2. Yönetim Linkinizi Kaydedin
                   </h3>
                   <p className="text-xs sm:text-sm text-[#5a524a] leading-relaxed">
-                    Etkinlik adınız &ldquo;Leyla ve Ali&rdquo; ise yönetim linkiniz doğrudan <strong>siteadresi.com/leylaveali/admin</strong> olur. Bu linki mutlaka <strong>yer imlerine ekleyin</strong> ve belirlediğiniz şifreyi not alın.
+                    Etkinlik adınız &ldquo;Leyla ve Ali&rdquo; ise yönetim linkiniz doğrudan <strong>etsy-event-photo-saas-production.up.railway.app/leylaveali/admin</strong> olur. Bu linki mutlaka <strong>yer imlerine ekleyin</strong> ve belirlediğiniz şifreyi not alın.
                   </p>
                 </div>
               </div>
