@@ -24,17 +24,54 @@ function findChromePath(): string | null {
 }
 
 export async function GET(req: NextRequest) {
+  const filename = "Etsy_Siparis_Teslimat_Rehberi.pdf";
+  const staticPdfPath = path.join(process.cwd(), "public", "docs", filename);
+
+  const url = new URL(req.url);
+  const forceFresh = url.searchParams.get("fresh") === "1";
+
+  // 1. Önce hazır ve kusursuz static PDF varsa doğrudan ve ışık hızında sun
+  if (!forceFresh && fs.existsSync(staticPdfPath)) {
+    try {
+      const staticBuffer = fs.readFileSync(staticPdfPath);
+      return new NextResponse(staticBuffer, {
+        status: 200,
+        headers: {
+          "Content-Type": "application/pdf",
+          "Content-Disposition": `attachment; filename="${filename}"`,
+          "Content-Length": staticBuffer.length.toString(),
+          "Cache-Control": "public, max-age=3600",
+        },
+      });
+    } catch (readErr) {
+      console.warn("Static PDF read error, falling back to dynamic generation:", readErr);
+    }
+  }
+
   let tempPdfPath = "";
   let tempUserDataDir = "";
 
   try {
     const chromePath = findChromePath();
     if (!chromePath) {
+      // Eğer Chrome yoksa ve static dosya varsa ona dön
+      if (fs.existsSync(staticPdfPath)) {
+        const staticBuffer = fs.readFileSync(staticPdfPath);
+        return new NextResponse(staticBuffer, {
+          status: 200,
+          headers: {
+            "Content-Type": "application/pdf",
+            "Content-Disposition": `attachment; filename="${filename}"`,
+            "Content-Length": staticBuffer.length.toString(),
+          },
+        });
+      }
+
       return NextResponse.json(
         {
-          error: "Chrome bulunamadı. Lütfen tarayıcının Yazdır -> PDF Olarak Kaydet özelliğini kullanın.",
+          error: "PDF belgesi bulunamadı. Lütfen sistem yöneticisi ile iletişime geçin.",
         },
-        { status: 400 }
+        { status: 404 }
       );
     }
 
@@ -89,7 +126,6 @@ export async function GET(req: NextRequest) {
     });
 
     const pdfBuffer = fs.readFileSync(tempPdfPath);
-    const filename = "Etsy_Siparis_Teslimat_Rehberi.pdf";
 
     return new NextResponse(pdfBuffer, {
       status: 200,
@@ -102,6 +138,20 @@ export async function GET(req: NextRequest) {
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : "PDF oluşturma sırasında bilinmeyen hata.";
     console.error("PDF generation error:", errorMsg);
+
+    // Dinamik üretim hata verirse son kale olarak static dosyaya bak
+    if (fs.existsSync(staticPdfPath)) {
+      const staticBuffer = fs.readFileSync(staticPdfPath);
+      return new NextResponse(staticBuffer, {
+        status: 200,
+        headers: {
+          "Content-Type": "application/pdf",
+          "Content-Disposition": `attachment; filename="${filename}"`,
+          "Content-Length": staticBuffer.length.toString(),
+        },
+      });
+    }
+
     return NextResponse.json({ error: errorMsg }, { status: 500 });
   } finally {
     // Geçici dosyaları temizle

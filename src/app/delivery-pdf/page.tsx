@@ -16,23 +16,21 @@ import {
 } from "lucide-react";
 
 export default function DeliveryPdfPage() {
-  const [origin, setOrigin] = useState("");
   const [isDownloading, setIsDownloading] = useState(false);
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      setOrigin(window.location.origin);
-    }
-  }, []);
-
-  const fullCreateUrl = `${origin || "https://etsy-event-photo-saas-production.up.railway.app"}/create`;
+  const fullCreateUrl = "https://etsy-event-photo-saas-production.up.railway.app/create";
 
   const handleDownloadPdf = async () => {
     setIsDownloading(true);
     try {
       const res = await fetch("/api/guide/download-pdf");
       if (!res.ok) {
-        window.print();
+        // Doğrudan static dosyayı indir, yazdırma penceresi açma!
+        const a = document.createElement("a");
+        a.href = "/docs/Etsy_Siparis_Teslimat_Rehberi.pdf";
+        a.download = "Etsy_Siparis_Teslimat_ve_Kullanim_Rehberi.pdf";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
         return;
       }
       const blob = await res.blob();
@@ -45,7 +43,13 @@ export default function DeliveryPdfPage() {
       document.body.removeChild(a);
       window.URL.revokeObjectURL(downloadUrl);
     } catch {
-      window.print();
+      // Hata durumunda da doğrudan static PDF dosyasını indir
+      const a = document.createElement("a");
+      a.href = "/docs/Etsy_Siparis_Teslimat_Rehberi.pdf";
+      a.download = "Etsy_Siparis_Teslimat_ve_Kullanim_Rehberi.pdf";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
     } finally {
       setIsDownloading(false);
     }
