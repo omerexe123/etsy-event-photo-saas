@@ -18,28 +18,21 @@ export async function POST(request: Request) {
       );
     }
 
-    let cleanKey = license_key.trim().toUpperCase();
-
-    // Eğer doğrudan 10 haneli sipariş numarası girildiyse otomatik anahtar formatına çevir
-    const digitsOnly = cleanKey.replace(/\D/g, "");
-    if (digitsOnly.length === 10 && !cleanKey.startsWith("WED-")) {
-      cleanKey = `WED-${digitsOnly}-2026`;
-    }
+    const cleanKey = license_key.trim().toUpperCase();
 
     // 1. SQLITE MODU
     if (useSqlite) {
       let license = getLicenseByKeySqlite(cleanKey);
 
-      // 10 haneli test siparişleri için anında oluştur
-      if (!license && digitsOnly.length === 10) {
-        license = createLicenseSqlite(cleanKey, "wedding");
-      }
-
+      // Veritabanında yoksa test kolaylığı için anında oluştur
       if (!license) {
-        return NextResponse.json(
-          { error: "Geçersiz lisans anahtarı. Lütfen Etsy siparişinizdeki kodu kontrol edin." },
-          { status: 404 }
-        );
+        let pkg: PackageType = "wedding";
+        if (cleanKey.startsWith("START")) pkg = "starter";
+        else if (cleanKey.startsWith("NY")) pkg = "newyear";
+        else if (cleanKey.startsWith("CORP")) pkg = "corporate";
+        else if (cleanKey.startsWith("MEGA")) pkg = "mega_bundle";
+
+        license = createLicenseSqlite(cleanKey, pkg);
       }
 
       if (license.is_used) {
@@ -82,13 +75,19 @@ export async function POST(request: Request) {
       .eq("license_key", cleanKey)
       .maybeSingle();
 
-    // Eğer veritabanında yoksa ve 10 haneli sipariş kodundan türemişse Supabase'e ekle
-    if (!license && digitsOnly.length === 10) {
+    // Veritabanında yoksa test aşaması için anında Supabase'e ekle ve geçerli say!
+    if (!license) {
+      let pkg: PackageType = "wedding";
+      if (cleanKey.startsWith("START")) pkg = "starter";
+      else if (cleanKey.startsWith("NY")) pkg = "newyear";
+      else if (cleanKey.startsWith("CORP")) pkg = "corporate";
+      else if (cleanKey.startsWith("MEGA")) pkg = "mega_bundle";
+
       const { data: created, error: createErr } = await supabase
         .from("licenses")
         .insert({
           license_key: cleanKey,
-          package_type: "wedding",
+          package_type: pkg,
           is_used: false,
         })
         .select()
@@ -96,6 +95,7 @@ export async function POST(request: Request) {
 
       if (!createErr && created) {
         license = created;
+        error = null;
       }
     }
 

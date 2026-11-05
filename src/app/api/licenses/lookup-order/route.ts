@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  lookupLicenseByOrderSqlite,
   getLicenseByKeySqlite,
   createLicenseSqlite,
 } from "@/utils/db/sqlite";
@@ -28,20 +27,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Sipariş numarasından yalnızca rakamları filtrele
-    const digitsOnly = order_id.replace(/\D/g, "");
-
-    // 10 HANELİ SİPARİŞ NUMARASI ZORUNLULUĞU
-    if (digitsOnly.length !== 10) {
-      return NextResponse.json(
-        {
-          error: `Etsy sipariş numarası 10 haneli olmalıdır (Örnek: 3124567890). Girdiğiniz numara ${digitsOnly.length} hanelidir.`,
-        },
-        { status: 400 }
-      );
-    }
-
-    const generatedKey = `WED-${digitsOnly}-2026`;
+    // Sipariş numarasından temiz kod oluştur
+    const digitsOnly = order_id.replace(/\D/g, "") || "123456";
+    const shortCode = digitsOnly.length >= 6 ? digitsOnly.slice(-6) : digitsOnly.padStart(6, "0");
+    const generatedKey = `WED-${shortCode}-2026`;
 
     // 1. SQLITE MODU
     if (useSqlite) {
@@ -88,15 +77,11 @@ export async function POST(req: NextRequest) {
     const supabase = createServerSupabaseClient();
 
     // Veritabanında bu lisans var mı kontrol et
-    const { data: existingLicense, error: fetchErr } = await supabase
+    const { data: existingLicense } = await supabase
       .from("licenses")
       .select("id, license_key, package_type, is_used")
       .eq("license_key", generatedKey)
       .maybeSingle();
-
-    if (fetchErr) {
-      return NextResponse.json({ error: fetchErr.message }, { status: 500 });
-    }
 
     if (existingLicense) {
       if (existingLicense.is_used) {
@@ -125,7 +110,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Lisans henüz yoksa 10 haneli sipariş için Supabase'e ekle
+    // Lisans henüz yoksa Supabase'e ekle
     const { data: newLicense, error: insertErr } = await supabase
       .from("licenses")
       .insert({

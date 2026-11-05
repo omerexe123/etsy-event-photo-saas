@@ -187,7 +187,9 @@ export default function CreateEventPage() {
 
   const handleProceedWithRetrievedLicense = () => {
     if (!retrievedLicenseKey || !hasCopiedRetrievedKey) return;
-    handleValidateLicense(retrievedLicenseKey);
+    setShowDirectKeyInput(true);
+    setLicenseKey("");
+    setRetrievedLicenseKey(null);
   };
 
   // Lisans Doğrulama
@@ -481,21 +483,15 @@ export default function CreateEventPage() {
                     <button
                       type="button"
                       onClick={handleProceedWithRetrievedLicense}
-                      disabled={!hasCopiedRetrievedKey || validatingLicense}
+                      disabled={!hasCopiedRetrievedKey}
                       className={`w-full py-3.5 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
                         hasCopiedRetrievedKey
-                          ? "bg-white hover:bg-zinc-100 text-zinc-950 shadow-md cursor-pointer"
+                          ? "bg-[#2c2825] hover:bg-[#453e39] text-white shadow-md cursor-pointer"
                           : "bg-zinc-800 text-zinc-500 border border-zinc-700 cursor-not-allowed opacity-60"
                       }`}
                     >
-                      {validatingLicense ? (
-                        <Loader2 className="h-4 w-4 animate-spin text-zinc-900" />
-                      ) : (
-                        <>
-                          <span>Kuruluma Devam Et & Bilgileri Gir</span>
-                          <ArrowRight className="h-4 w-4" />
-                        </>
-                      )}
+                      <span>Kodu Kopyaladım, Lisansımı Girmeye Geç</span>
+                      <ArrowRight className="h-4 w-4 text-amber-300" />
                     </button>
                   </div>
                 </div>
@@ -561,43 +557,61 @@ export default function CreateEventPage() {
                   </div>
 
                   {showDirectKeyInput && (
-                    <div className="p-4 rounded-2xl bg-zinc-50 border border-zinc-200 space-y-3 animate-in fade-in">
-                      <label className="block text-xs font-bold text-zinc-700">
-                        Doğrudan Lisans Anahtarı
-                      </label>
-                      <div className="flex gap-2">
+                    <div className="p-5 rounded-2xl bg-[#faf8f5] border border-[#e2d5c3] space-y-4 animate-in fade-in">
+                      <div className="space-y-1">
+                        <label className="block text-xs font-bold text-[#2c2825]">
+                          Lisans Anahtarınızı Giriniz <span className="text-rose-500">*</span>
+                        </label>
+                        <p className="text-[11px] text-[#73685c]">
+                          Kopyaladığınız lisans kodunu aşağıdaki alana girin veya yapıştırın.
+                        </p>
+                      </div>
+
+                      <div className="flex flex-col sm:flex-row gap-2">
                         <input
                           type="text"
-                          placeholder="Örn: WED-2026-TEST"
+                          placeholder="Örn: WED-123456-2026"
                           value={licenseKey}
                           onChange={(e) => setLicenseKey(e.target.value)}
-                          className="flex-1 rounded-xl border border-zinc-200 px-3 py-2 text-xs font-mono uppercase"
+                          className="flex-1 rounded-xl border border-[#d8cfc2] px-3.5 py-3 text-sm font-mono uppercase bg-white focus:outline-none focus:border-[#2c2825]"
                         />
                         <button
                           type="button"
                           onClick={() => handleValidateLicense()}
                           disabled={validatingLicense || !licenseKey.trim()}
-                          className="px-4 py-2 rounded-xl bg-zinc-900 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                          className="px-6 py-3 rounded-xl bg-[#2c2825] hover:bg-[#453e39] text-white text-xs font-bold cursor-pointer disabled:opacity-50 transition-all flex items-center justify-center gap-1.5 shadow-sm"
                         >
-                          Doğrula
+                          {validatingLicense ? (
+                            <Loader2 className="h-4 w-4 animate-spin text-amber-300" />
+                          ) : (
+                            <>
+                              <span>Doğrula & Kuruluma Başla</span>
+                              <ArrowRight className="h-4 w-4 text-amber-300" />
+                            </>
+                          )}
                         </button>
                       </div>
 
-                      {/* Hızlı Test Lisansları */}
-                      <div className="flex flex-wrap gap-1.5 pt-1">
-                        {DEMO_LICENSES.map((lic) => (
-                          <button
-                            key={lic.key}
-                            type="button"
-                            onClick={() => {
-                              setLicenseKey(lic.key);
-                              handleValidateLicense(lic.key);
-                            }}
-                            className="px-2 py-0.5 rounded-lg border border-zinc-200 bg-white text-[10px] font-mono text-zinc-700 hover:bg-zinc-100 cursor-pointer"
-                          >
-                            {lic.key}
-                          </button>
-                        ))}
+                      {/* Hızlı Demo Lisansları */}
+                      <div className="pt-1 border-t border-[#f0eae1]">
+                        <span className="text-[10px] text-[#8c8072] font-semibold block mb-1">
+                          Veya hazır test lisanslarından birini seçin:
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {DEMO_LICENSES.map((lic) => (
+                            <button
+                              key={lic.key}
+                              type="button"
+                              onClick={() => {
+                                setLicenseKey(lic.key);
+                                handleValidateLicense(lic.key);
+                              }}
+                              className="px-2.5 py-1 rounded-lg border border-[#e2d5c3] bg-white text-[11px] font-mono text-[#2c2825] hover:bg-[#f5ede2] cursor-pointer transition-colors"
+                            >
+                              {lic.key}
+                            </button>
+                          ))}
+                        </div>
                       </div>
                     </div>
                   )}
