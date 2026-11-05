@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getLicenseByKeySqlite } from "@/utils/db/sqlite";
+import { getLicenseByKeySqlite, createLicenseSqlite } from "@/utils/db/sqlite";
 import { createServerSupabaseClient, isSupabaseConfiguredServer } from "@/utils/supabase/server";
 import { getPackageConfig } from "@/utils/packages";
 import { PackageType } from "@/types";
@@ -18,11 +18,22 @@ export async function POST(request: Request) {
       );
     }
 
-    const cleanKey = license_key.trim().toUpperCase();
+    let cleanKey = license_key.trim().toUpperCase();
+
+    // Eğer doğrudan 10 haneli sipariş numarası girildiyse otomatik anahtar formatına çevir
+    const digitsOnly = cleanKey.replace(/\D/g, "");
+    if (digitsOnly.length === 10 && !cleanKey.startsWith("WED-")) {
+      cleanKey = `WED-${digitsOnly}-2026`;
+    }
 
     // 1. SQLITE MODU
     if (useSqlite) {
-      const license = getLicenseByKeySqlite(cleanKey);
+      let license = getLicenseByKeySqlite(cleanKey);
+
+      // 10 haneli test siparişleri için anında oluştur
+      if (!license && digitsOnly.length === 10) {
+        license = createLicenseSqlite(cleanKey, "wedding");
+      }
 
       if (!license) {
         return NextResponse.json(
@@ -65,11 +76,28 @@ export async function POST(request: Request) {
     }
 
     const supabase = createServerSupabaseClient();
-    const { data: license, error } = await supabase
+    let { data: license, error } = await supabase
       .from("licenses")
       .select("id, license_key, package_type, is_used, created_at, used_at")
       .eq("license_key", cleanKey)
       .maybeSingle();
+
+    // Eğer veritabanında yoksa ve 10 haneli sipariş kodundan türemişse Supabase'e ekle
+    if (!license && digitsOnly.length === 10) {
+      const { data: created, error: createErr } = await supabase
+        .from("licenses")
+        .insert({
+          license_key: cleanKey,
+          package_type: "wedding",
+          is_used: false,
+        })
+        .select()
+        .single();
+
+      if (!createErr && created) {
+        license = created;
+      }
+    }
 
     if (error || !license) {
       return NextResponse.json(
@@ -106,4 +134,3 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
-
