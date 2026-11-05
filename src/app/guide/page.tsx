@@ -107,7 +107,7 @@ function GuideContent() {
 
   const computedSlug = eventSlug || (eventName ? slugify(eventName) : "etkinlik-adiniz");
   const currentKey = licenseKey || "WED-8D706E-2026";
-  const productionBase = origin || "https://etsy-event-photo-saas-production.up.railway.app";
+  const productionBase = origin || "https://snapmoments.fresshare.app";
   const fullCreateUrl = `${productionBase}/create?key=${encodeURIComponent(currentKey)}`;
   const fullAdminUrl = `${productionBase}/${computedSlug}/admin`;
   const fullGuestUrl = `${productionBase}/e/${computedSlug}`;

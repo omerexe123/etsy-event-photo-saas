@@ -88,7 +88,7 @@ export async function GET(req: NextRequest) {
     );
 
     // Kılavuz URL'i (teslimat belgesi)
-    const host = req.headers.get("host") || "etsy-event-photo-saas-production.up.railway.app";
+    const host = req.headers.get("host") || "snapmoments.fresshare.app";
     const protocol = host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https";
     const targetUrl = `${protocol}://${host}/delivery-pdf`;
 

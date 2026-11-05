@@ -98,8 +98,8 @@ export default function TableCardStudio({
     return TABLE_CARD_TEMPLATES.filter((t) => t.category === selectedCategory);
   }, [selectedCategory]);
 
-  const targetQrUrl = `${origin || "https://etsy-event-photo-saas-production.up.railway.app"}/e/${slug}`;
-  const digitalCardUrl = `${origin || "https://etsy-event-photo-saas-production.up.railway.app"}/e/${slug}/card`;
+  const targetQrUrl = `${origin || "https://snapmoments.fresshare.app"}/e/${slug}`;
+  const digitalCardUrl = `${origin || "https://snapmoments.fresshare.app"}/e/${slug}/card`;
 
   const handlePrint = () => {
     window.print();
