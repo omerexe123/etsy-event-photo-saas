@@ -6,9 +6,13 @@ const supabaseAnonKey =
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
   "placeholder-anon-key";
 
+// Sunucu tarafında varsa daha yetkili olan Service Role Key kullanılır
+const supabaseServerKey = process.env.SUPABASE_SERVICE_ROLE_KEY || supabaseAnonKey;
+
 export function isSupabaseConfiguredServer(): boolean {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
   const key =
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
     "";
@@ -24,7 +28,7 @@ export function isSupabaseConfiguredServer(): boolean {
 }
 
 export function createServerSupabaseClient() {
-  return createClient(supabaseUrl, supabaseAnonKey, {
+  return createClient(supabaseUrl, supabaseServerKey, {
     auth: {
       persistSession: false,
     },
