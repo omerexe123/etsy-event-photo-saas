@@ -708,11 +708,29 @@ export default function MasterAdminPage() {
                   onChange={(e) => setTestOrderPkg(e.target.value as PackageType)}
                   className="px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-200 cursor-pointer"
                 >
-                  <option value="wedding">Düğün Paketi</option>
-                  <option value="starter">Başlangıç Paketi (50 Foto)</option>
-                  <option value="newyear">Yılbaşı Paketi</option>
-                  <option value="corporate">Kurumsal Paket</option>
-                  <option value="mega_bundle">Mega VIP Bundle</option>
+                  <optgroup label="💍 Düğün & Romantik">
+                    <option value="wedding_starter">Düğün — Starter (50 Foto)</option>
+                    <option value="wedding_plus">Düğün — Standart (250 Foto)</option>
+                    <option value="wedding_pro">Düğün — VIP (Sınırsız + Projeksiyon)</option>
+                  </optgroup>
+                  <optgroup label="🎄 Yılbaşı & Kutlama">
+                    <option value="newyear_starter">Yılbaşı — Starter (50 Foto)</option>
+                    <option value="newyear_plus">Yılbaşı — Standart (250 Foto)</option>
+                    <option value="newyear_pro">Yılbaşı — VIP (Sınırsız + Projeksiyon)</option>
+                  </optgroup>
+                  <optgroup label="🎂 Doğum Günü & Parti">
+                    <option value="party_starter">Parti — Starter (50 Foto)</option>
+                    <option value="party_plus">Parti — Standart (250 Foto)</option>
+                    <option value="party_pro">Parti — VIP (Sınırsız + Projeksiyon)</option>
+                  </optgroup>
+                  <optgroup label="🏢 Kurumsal & Zirve">
+                    <option value="corporate_starter">Kurumsal — Starter (50 Foto)</option>
+                    <option value="corporate_plus">Kurumsal — Standart (250 Foto)</option>
+                    <option value="corporate_pro">Kurumsal — VIP (1000 Foto + Özel Tema)</option>
+                  </optgroup>
+                  <optgroup label="👑 VIP Mega Bundle">
+                    <option value="mega_bundle">Mega Bundle VIP (Sınırsız Her Şey Dahil)</option>
+                  </optgroup>
                 </select>
 
                 <input
@@ -874,11 +892,29 @@ export default function MasterAdminPage() {
                   onChange={(e) => setGenPackage(e.target.value as PackageType)}
                   className="w-full rounded-2xl bg-zinc-950 border border-zinc-700 px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400 cursor-pointer"
                 >
-                  <option value="starter">Başlangıç & Parti (5$ - 50 Foto Limit)</option>
-                  <option value="newyear">Yılbaşı & Kutlama (10$ - 200 Foto Limit)</option>
-                  <option value="wedding">Düğün & Romantik (19$ - Sınırsız + Projeksiyon)</option>
-                  <option value="corporate">Kurumsal & Gala (39$ - 1000 Foto + Özel BG)</option>
-                  <option value="mega_bundle">Mega Bundle VIP (49$ - Tüm Haklar Açık)</option>
+                  <optgroup label="💍 Düğün & Romantik">
+                    <option value="wedding_starter">Düğün — Starter (50 Foto)</option>
+                    <option value="wedding_plus">Düğün — Standart (250 Foto)</option>
+                    <option value="wedding_pro">Düğün — VIP (Sınırsız + Projeksiyon)</option>
+                  </optgroup>
+                  <optgroup label="🎄 Yılbaşı & Kutlama">
+                    <option value="newyear_starter">Yılbaşı — Starter (50 Foto)</option>
+                    <option value="newyear_plus">Yılbaşı — Standart (250 Foto)</option>
+                    <option value="newyear_pro">Yılbaşı — VIP (Sınırsız + Projeksiyon)</option>
+                  </optgroup>
+                  <optgroup label="🎂 Doğum Günü & Parti">
+                    <option value="party_starter">Parti — Starter (50 Foto)</option>
+                    <option value="party_plus">Parti — Standart (250 Foto)</option>
+                    <option value="party_pro">Parti — VIP (Sınırsız + Projeksiyon)</option>
+                  </optgroup>
+                  <optgroup label="🏢 Kurumsal & Zirve">
+                    <option value="corporate_starter">Kurumsal — Starter (50 Foto)</option>
+                    <option value="corporate_plus">Kurumsal — Standart (250 Foto)</option>
+                    <option value="corporate_pro">Kurumsal — VIP (1000 Foto + Özel Tema)</option>
+                  </optgroup>
+                  <optgroup label="👑 VIP Mega Bundle">
+                    <option value="mega_bundle">Mega Bundle VIP (Sınırsız Her Şey Dahil)</option>
+                  </optgroup>
                 </select>
               </div>
 
@@ -932,11 +968,29 @@ export default function MasterAdminPage() {
               onChange={(e) => setNewPkgValue(e.target.value as PackageType)}
               className="w-full rounded-2xl bg-zinc-950 border border-zinc-700 px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400 cursor-pointer"
             >
-              <option value="starter">Başlangıç Paketi (50 Foto)</option>
-              <option value="newyear">Yılbaşı Paketi (200 Foto)</option>
-              <option value="wedding">Düğün Paketi (Sınırsız + Projeksiyon)</option>
-              <option value="corporate">Kurumsal Paket (1000 Foto)</option>
-              <option value="mega_bundle">Mega Bundle VIP (Sınırsız Her Şey Dahil)</option>
+              <optgroup label="💍 Düğün & Romantik">
+                <option value="wedding_starter">Düğün — Starter (50 Foto)</option>
+                <option value="wedding_plus">Düğün — Standart (250 Foto)</option>
+                <option value="wedding_pro">Düğün — VIP (Sınırsız + Projeksiyon)</option>
+              </optgroup>
+              <optgroup label="🎄 Yılbaşı & Kutlama">
+                <option value="newyear_starter">Yılbaşı — Starter (50 Foto)</option>
+                <option value="newyear_plus">Yılbaşı — Standart (250 Foto)</option>
+                <option value="newyear_pro">Yılbaşı — VIP (Sınırsız + Projeksiyon)</option>
+              </optgroup>
+              <optgroup label="🎂 Doğum Günü & Parti">
+                <option value="party_starter">Parti — Starter (50 Foto)</option>
+                <option value="party_plus">Parti — Standart (250 Foto)</option>
+                <option value="party_pro">Parti — VIP (Sınırsız + Projeksiyon)</option>
+              </optgroup>
+              <optgroup label="🏢 Kurumsal & Zirve">
+                <option value="corporate_starter">Kurumsal — Starter (50 Foto)</option>
+                <option value="corporate_plus">Kurumsal — Standart (250 Foto)</option>
+                <option value="corporate_pro">Kurumsal — VIP (1000 Foto + Özel Tema)</option>
+              </optgroup>
+              <optgroup label="👑 VIP Mega Bundle">
+                <option value="mega_bundle">Mega Bundle VIP (Sınırsız Her Şey Dahil)</option>
+              </optgroup>
             </select>
 
             <div className="flex gap-2 pt-2">

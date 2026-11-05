@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getLicenseByKeySqlite, upsertLicenseFromEtsySqlite } from "@/utils/db/sqlite";
 import { createServerSupabaseClient, isSupabaseConfiguredServer } from "@/utils/supabase/server";
 import { PackageType, EventCategory, PackageTier } from "@/types";
-import { buildCompoundPackageId } from "@/utils/packages";
+import { buildCompoundPackageId, generateLicenseKeyForPackage } from "@/utils/packages";
 
 const useSqlite = process.env.USE_SQLITE === "true";
 
@@ -65,10 +65,11 @@ export async function POST(request: Request) {
     }
 
     let packageType: PackageType = explicitPkg || buildCompoundPackageId(category, tier);
+    const licenseKey = generateLicenseKeyForPackage(packageType, orderId);
 
     // 2. SQLITE MODU
     if (useSqlite) {
-      const result = upsertLicenseFromEtsySqlite(orderId, packageType);
+      const result = upsertLicenseFromEtsySqlite(licenseKey, packageType);
 
       if (result.is_existing) {
         return NextResponse.json({
@@ -102,8 +103,8 @@ export async function POST(request: Request) {
     const supabase = createServerSupabaseClient();
     const { data: existingSupabase } = await supabase
       .from("licenses")
-      .select("id, license_key, is_used")
-      .eq("license_key", orderId)
+      .select("id, license_key, is_used, package_type")
+      .in("license_key", [licenseKey, orderId])
       .maybeSingle();
 
     if (existingSupabase) {
@@ -117,7 +118,7 @@ export async function POST(request: Request) {
     const { data: inserted, error: insertError } = await supabase
       .from("licenses")
       .insert({
-        license_key: orderId,
+        license_key: licenseKey,
         package_type: packageType,
         is_used: false,
       })

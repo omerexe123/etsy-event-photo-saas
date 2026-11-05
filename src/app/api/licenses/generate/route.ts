@@ -2,24 +2,16 @@ import { NextResponse } from "next/server";
 import { generateBulkLicensesSqlite } from "@/utils/db/sqlite";
 import { createServerSupabaseClient, isSupabaseConfiguredServer } from "@/utils/supabase/server";
 import { PackageType } from "@/types";
-import crypto from "node:crypto";
+import { PACKAGES, generateLicenseKeyForPackage } from "@/utils/packages";
 
 const useSqlite = process.env.USE_SQLITE === "true";
 
 export async function POST(request: Request) {
   try {
     const body = await request.json().catch(() => ({}));
-    const packageType: PackageType = body.package_type || "wedding";
+    const packageType: PackageType = body.package_type || "wedding_pro";
 
-    const validPackages: PackageType[] = [
-      "starter",
-      "newyear",
-      "wedding",
-      "corporate",
-      "mega_bundle",
-    ];
-
-    if (!validPackages.includes(packageType)) {
+    if (!PACKAGES[packageType]) {
       return NextResponse.json({ error: "Geçersiz paket türü." }, { status: 400 });
     }
 
@@ -37,29 +29,7 @@ export async function POST(request: Request) {
     }
 
     const supabase = createServerSupabaseClient();
-    const prefixMap: Record<string, string> = {
-      starter: "START",
-      newyear: "NY",
-      wedding: "WED",
-      corporate: "CORP",
-      mega_bundle: "MEGA",
-      wedding_starter: "WED-START",
-      wedding_plus: "WED-PLUS",
-      wedding_pro: "WED-PRO",
-      newyear_starter: "NY-START",
-      newyear_plus: "NY-PLUS",
-      newyear_pro: "NY-PRO",
-      party_starter: "PARTY-START",
-      party_plus: "PARTY-PLUS",
-      party_pro: "PARTY-PRO",
-      corporate_starter: "CORP-START",
-      corporate_plus: "CORP-PLUS",
-      corporate_pro: "CORP-PRO",
-    };
-
-    const prefix = prefixMap[packageType] || "ETSY";
-    const randomSuffix = crypto.randomBytes(3).toString("hex").toUpperCase();
-    const license_key = `${prefix}-${new Date().getFullYear().toString().substring(2)}${randomSuffix}`;
+    const license_key = generateLicenseKeyForPackage(packageType);
 
     const { data, error } = await supabase
       .from("licenses")

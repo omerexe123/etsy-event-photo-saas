@@ -9,6 +9,7 @@ import {
   buildCompoundPackageId,
   getEventCategory,
   getPackageTier,
+  generateLicenseKeyForPackage,
 } from "@/utils/packages";
 import { PackageType, EventCategory, PackageTier } from "@/types";
 
@@ -33,35 +34,17 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Sipariş numarasından temiz kod oluştur
-    const digitsOnly = order_id.replace(/\D/g, "") || "123456";
-    const shortCode = digitsOnly.length >= 6 ? digitsOnly.slice(-6) : digitsOnly.padStart(6, "0");
-
     // İki boyutlu paket tespiti (Etkinlik Türü x Paket Seviyesi)
     const eventCategory: EventCategory = body.event_category || (body.package_type ? getEventCategory(body.package_type) : "wedding");
     const packageTier: PackageTier = body.package_tier || (body.package_type ? getPackageTier(body.package_type) : "starter");
     const targetPackageType: PackageType = body.package_type || buildCompoundPackageId(eventCategory, packageTier);
 
-    const prefixMap: Record<string, string> = {
-      wedding: "WED",
-      newyear: "NY",
-      party: "PARTY",
-      corporate: "CORP",
-      mega_bundle: "MEGA",
-    };
-    const tierMap: Record<string, string> = {
-      starter: "START",
-      plus: "PLUS",
-      pro: "PRO",
-    };
-
-    const prefix = prefixMap[eventCategory] || "WED";
-    const tierCode = tierMap[packageTier] || "START";
-    const generatedKey = `${prefix}-${tierCode}-${shortCode}-2026`;
+    // Standart format: örn. WED-START-384920-2026, WED-PLUS-384920-2026, CORP-PRO-384920-2026
+    const generatedKey = generateLicenseKeyForPackage(targetPackageType, order_id);
 
     // 1. SQLITE MODU
     if (useSqlite) {
-      let license = getLicenseByKeySqlite(generatedKey);
+      let license = getLicenseByKeySqlite(generatedKey) || getLicenseByKeySqlite(order_id.trim());
 
       if (!license) {
         license = createLicenseSqlite(generatedKey, targetPackageType);
@@ -103,11 +86,11 @@ export async function POST(req: NextRequest) {
 
     const supabase = createServerSupabaseClient();
 
-    // Veritabanında bu lisans var mı kontrol et
+    // Veritabanında bu lisans var mı kontrol et (hem üretilen yapılandırılmış anahtar hem ham sipariş no)
     const { data: existingLicense } = await supabase
       .from("licenses")
       .select("id, license_key, package_type, is_used")
-      .eq("license_key", generatedKey)
+      .in("license_key", [generatedKey, order_id.trim()])
       .maybeSingle();
 
     if (existingLicense) {

@@ -447,6 +447,84 @@ export function buildCompoundPackageId(category: EventCategory, tier: PackageTie
   return `${category}_${tier}` as PackageType;
 }
 
+/**
+ * Pakete ve opsiyonel sipariş numarası/tohumuna göre standart Etsy lisans anahtarı üretir.
+ * Örn: WED-START-384920-2026, WED-PLUS-384920-2026, WED-PRO-384920-2026
+ */
+export function generateLicenseKeyForPackage(
+  packageType: PackageType | string | undefined | null,
+  seedOrDigits?: string
+): string {
+  const cat = getEventCategory(packageType);
+  const tier = getPackageTier(packageType);
+
+  const prefixMap: Record<string, string> = {
+    wedding: "WED",
+    newyear: "NY",
+    party: "PARTY",
+    corporate: "CORP",
+    mega_bundle: "MEGA",
+  };
+
+  const tierMap: Record<string, string> = {
+    starter: "START",
+    plus: "PLUS",
+    pro: "PRO",
+  };
+
+  const prefix = prefixMap[cat] || "WED";
+  const tierCode = cat === "mega_bundle" ? "VIP" : (tierMap[tier] || "PRO");
+
+  let code = "";
+  if (seedOrDigits) {
+    const digitsOnly = seedOrDigits.replace(/\D/g, "");
+    code = digitsOnly.length >= 6 ? digitsOnly.slice(-6) : (digitsOnly.padStart(6, "0") || "123456");
+  } else {
+    const chars = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+    for (let i = 0; i < 6; i++) {
+      code += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+  }
+
+  const year = new Date().getFullYear().toString();
+  return `${prefix}-${tierCode}-${code}-${year}`;
+}
+
+/**
+ * Girilen lisans anahtarından satın alınan paketi (Kategori + Tier) kusursuz tespit eder.
+ */
+export function inferPackageFromKey(cleanKey: string): PackageType {
+  const upper = cleanKey.toUpperCase().trim();
+
+  // 1. Doğrudan demo listesinde tam eşleşme
+  const demo = DEMO_LICENSES.find((d) => d.key === upper);
+  if (demo) return demo.package;
+
+  // 2. Kategori Tespiti
+  let cat: EventCategory = "wedding";
+  if (upper.startsWith("NY") || upper.includes("NEWYEAR") || upper.includes("YILBASI")) cat = "newyear";
+  else if (upper.startsWith("PARTY") || upper.startsWith("BIRTHDAY") || upper.includes("PARTI")) cat = "party";
+  else if (upper.startsWith("CORP") || upper.includes("KURUMSAL")) cat = "corporate";
+  else if (upper.startsWith("MEGA") || upper.includes("BUNDLE")) return "mega_bundle";
+  else if (upper.startsWith("WED") || upper.includes("DUGUN") || upper.includes("NISAN")) cat = "wedding";
+
+  // 3. Katman Tespiti
+  let tier: PackageTier = "starter";
+  if (upper.includes("PRO") || upper.includes("VIP") || upper.includes("SINIRSIZ")) {
+    tier = "pro";
+  } else if (upper.includes("PLUS") || upper.includes("STANDART") || upper.includes("250")) {
+    tier = "plus";
+  } else if (upper.includes("START") || upper.includes("50")) {
+    tier = "starter";
+  } else {
+    // Geriye dönük uyumluluk: "WED-xxxx" doğrudan VIP sayılır
+    if (upper.startsWith("WED-")) tier = "pro";
+    else tier = "starter";
+  }
+
+  return buildCompoundPackageId(cat, tier);
+}
+
 // Test / Demo Lisans Anahtarları (Etsy Çift Bölmeli Simülasyonu)
 export const DEMO_LICENSES: { key: string; package: PackageType; note: string }[] = [
   // Düğün Listelemesi

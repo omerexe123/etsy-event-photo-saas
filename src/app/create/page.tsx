@@ -65,6 +65,7 @@ export default function CreateEventPage() {
   const [selectedPackageTier, setSelectedPackageTier] = useState<PackageTier>("starter");
   const [isLookingUpOrder, setIsLookingUpOrder] = useState(false);
   const [retrievedLicenseKey, setRetrievedLicenseKey] = useState<string | null>(null);
+  const [retrievedPackage, setRetrievedPackage] = useState<PackageConfig | null>(null);
   const [hasCopiedRetrievedKey, setHasCopiedRetrievedKey] = useState(false);
   const [showDirectKeyInput, setShowDirectKeyInput] = useState(false);
 
@@ -202,6 +203,7 @@ export default function CreateEventPage() {
       }
 
       setRetrievedLicenseKey(data.license_key);
+      setRetrievedPackage(data.package || null);
       setLicenseKey(data.license_key);
       setHasCopiedRetrievedKey(false);
 
@@ -478,14 +480,33 @@ export default function CreateEventPage() {
               {/* SENARYO A: LİSANS BULUNDU / ÜRETİLDİ -> KOPYALAT VE DEVAM ET */}
               {retrievedLicenseKey ? (
                 <div className="p-6 rounded-2xl bg-[#f5ede2] text-[#2c2825] space-y-4 border border-[#e2d5c3] shadow-xs">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-bold uppercase tracking-wider text-[#8c6b45]">
                       Etsy Siparişinize Özel Lisans Kodunuz
                     </span>
-                    <span className="text-[11px] font-medium text-[#73685c] bg-[#ebdcc8] px-2.5 py-0.5 rounded-full border border-[#d8cfc2]">
-                      Tek Kullanımlık
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {retrievedPackage?.categoryName && (
+                        <span className="text-[11px] font-bold text-[#8c6b45] bg-[#ebdcc8] px-2.5 py-0.5 rounded-full border border-[#d8cfc2]">
+                          {retrievedPackage.categoryName}
+                        </span>
+                      )}
+                      {retrievedPackage?.tierName && (
+                        <span className="text-[11px] font-bold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full border border-amber-200">
+                          {retrievedPackage.tierName}
+                        </span>
+                      )}
+                    </div>
                   </div>
+
+                  {/* PAKET DETAY ÖZETİ */}
+                  {retrievedPackage && (
+                    <div className="p-3 bg-white/70 rounded-xl border border-[#e2d5c3] text-xs text-[#524941] flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-[#2c2825]">{retrievedPackage.name}</span>
+                      <span className="font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-lg border border-emerald-200 text-[11px]">
+                        {retrievedPackage.photoLimit ? `${retrievedPackage.photoLimit} Fotoğraf Kotası` : "Sınırsız Fotoğraf"}
+                      </span>
+                    </div>
+                  )}
 
                   {/* KOD GÖSTERİMİ VE KOPYALAMA BUTONU */}
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">

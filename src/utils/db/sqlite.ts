@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { EventItem, PhotoItem, ThemeSettings, LicenseItem, PackageType } from "@/types";
+import { generateLicenseKeyForPackage } from "@/utils/packages";
 
 const globalForDb = globalThis as unknown as {
   __sqliteDbInstance?: Database.Database;
@@ -670,27 +671,6 @@ export function generateBulkLicensesSqlite(packageType: PackageType, count: numb
   const generated: LicenseItem[] = [];
   const now = new Date().toISOString();
 
-  const prefixMap: Record<string, string> = {
-    starter: "START",
-    newyear: "NY",
-    wedding: "WED",
-    corporate: "CORP",
-    mega_bundle: "MEGA",
-    wedding_starter: "WED-START",
-    wedding_plus: "WED-PLUS",
-    wedding_pro: "WED-PRO",
-    newyear_starter: "NY-START",
-    newyear_plus: "NY-PLUS",
-    newyear_pro: "NY-PRO",
-    party_starter: "PARTY-START",
-    party_plus: "PARTY-PLUS",
-    party_pro: "PARTY-PRO",
-    corporate_starter: "CORP-START",
-    corporate_plus: "CORP-PLUS",
-    corporate_pro: "CORP-PRO",
-  };
-
-  const prefix = prefixMap[packageType] || "KEY";
   const insertStmt = db.prepare(`
     INSERT INTO licenses (id, license_key, package_type, is_used, created_at)
     VALUES (?, ?, ?, 0, ?)
@@ -699,9 +679,7 @@ export function generateBulkLicensesSqlite(packageType: PackageType, count: numb
   const transaction = db.transaction(() => {
     for (let i = 0; i < count; i++) {
       const id = crypto.randomUUID();
-      // Örn: WED-7X9K-2026
-      const randomCode = crypto.randomBytes(3).toString("hex").toUpperCase();
-      const licenseKey = `${prefix}-${randomCode}-2026`;
+      const licenseKey = generateLicenseKeyForPackage(packageType);
 
       insertStmt.run(id, licenseKey, packageType, now);
       generated.push({

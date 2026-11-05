@@ -1,30 +1,10 @@
 import { NextResponse } from "next/server";
 import { getLicenseByKeySqlite, createLicenseSqlite } from "@/utils/db/sqlite";
 import { createServerSupabaseClient, isSupabaseConfiguredServer } from "@/utils/supabase/server";
-import { getPackageConfig, DEMO_LICENSES, buildCompoundPackageId } from "@/utils/packages";
-import { PackageType, EventCategory, PackageTier } from "@/types";
+import { getPackageConfig, inferPackageFromKey } from "@/utils/packages";
+import { PackageType } from "@/types";
 
 const useSqlite = process.env.USE_SQLITE === "true";
-
-function inferPackageFromKey(cleanKey: string): PackageType {
-  const demo = DEMO_LICENSES.find((d) => d.key === cleanKey);
-  if (demo) return demo.package;
-
-  const isStarter = cleanKey.includes("START") || cleanKey.includes("50");
-  const isPlus = cleanKey.includes("PLUS") || cleanKey.includes("250");
-  const isPro = cleanKey.includes("PRO") || cleanKey.includes("VIP");
-
-  const tier: PackageTier = isPro ? "pro" : isPlus ? "plus" : isStarter ? "starter" : "starter";
-
-  let cat: EventCategory = "wedding";
-  if (cleanKey.startsWith("NY")) cat = "newyear";
-  else if (cleanKey.startsWith("PARTY") || cleanKey.startsWith("BIRTHDAY")) cat = "party";
-  else if (cleanKey.startsWith("CORP")) cat = "corporate";
-  else if (cleanKey.startsWith("MEGA")) return "mega_bundle";
-  else if (cleanKey.startsWith("WED")) cat = "wedding";
-
-  return buildCompoundPackageId(cat, tier);
-}
 
 export async function POST(request: Request) {
   try {

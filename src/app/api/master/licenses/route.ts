@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getAllLicensesMasterSqlite, generateBulkLicensesSqlite } from "@/utils/db/sqlite";
 import { createServerSupabaseClient, isSupabaseConfiguredServer } from "@/utils/supabase/server";
 import { PackageType } from "@/types";
-import crypto from "node:crypto";
+import { PACKAGES, generateLicenseKeyForPackage } from "@/utils/packages";
 
 const useSqlite = process.env.USE_SQLITE === "true";
 
@@ -58,42 +58,20 @@ export async function POST(request: Request) {
     const body = await request.json();
     const { package_type, count = 1 } = body;
 
-    const validPackages: PackageType[] = ["starter", "newyear", "wedding", "corporate", "mega_bundle"];
-    if (!package_type || !validPackages.includes(package_type)) {
+    if (!package_type || !PACKAGES[package_type]) {
       return NextResponse.json({ error: "Geçersiz paket türü!" }, { status: 400 });
     }
 
     const safeCount = Math.min(Math.max(1, parseInt(count, 10) || 1), 50);
 
     if (useSqlite) {
-      const generated = generateBulkLicensesSqlite(package_type, safeCount);
+      const generated = generateBulkLicensesSqlite(package_type as PackageType, safeCount);
       return NextResponse.json({ success: true, count: generated.length, licenses: generated });
     }
 
     const supabase = createServerSupabaseClient();
-    const prefixMap: Record<string, string> = {
-      starter: "START",
-      newyear: "NY",
-      wedding: "WED",
-      corporate: "CORP",
-      mega_bundle: "MEGA",
-      wedding_starter: "WED-START",
-      wedding_plus: "WED-PLUS",
-      wedding_pro: "WED-PRO",
-      newyear_starter: "NY-START",
-      newyear_plus: "NY-PLUS",
-      newyear_pro: "NY-PRO",
-      party_starter: "PARTY-START",
-      party_plus: "PARTY-PLUS",
-      party_pro: "PARTY-PRO",
-      corporate_starter: "CORP-START",
-      corporate_plus: "CORP-PLUS",
-      corporate_pro: "CORP-PRO",
-    };
-    const prefix = prefixMap[package_type as PackageType] || "KEY";
-
     const toInsert = Array.from({ length: safeCount }).map(() => ({
-      license_key: `${prefix}-${crypto.randomBytes(3).toString("hex").toUpperCase()}-2026`,
+      license_key: generateLicenseKeyForPackage(package_type),
       package_type,
       is_used: false,
     }));
