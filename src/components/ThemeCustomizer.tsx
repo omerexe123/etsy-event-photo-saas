@@ -188,24 +188,20 @@ export default function ThemeCustomizer({
     }
   };
 
-  const pkgConfig = getPackageConfig(packageType);
+  const isStarter = packageType === "starter";
 
-  const availableCategories = pkgConfig.allowedCategories.includes("all")
-    ? [
-        "Tümü",
-        "Düğün",
-        "Nişan & Söz",
-        "Kına & Bekarlığa Veda",
-        "Yılbaşı",
-        "Doğum Günü",
-        "Gala & Parti",
-        "Mezuniyet & Balo",
-      ]
-    : ["Tümü", ...pkgConfig.allowedCategories];
+  const availableCategories = [
+    "Tümü",
+    "Düğün",
+    "Nişan & Söz",
+    "Kına & Bekarlığa Veda",
+    "Yılbaşı",
+    "Doğum Günü",
+    "Gala & Parti",
+    "Mezuniyet & Balo",
+  ];
 
-  const packageTemplates = pkgConfig.allowedCategories.includes("all")
-    ? EVENT_TEMPLATES
-    : EVENT_TEMPLATES.filter((t) => pkgConfig.allowedCategories.includes(t.category));
+  const packageTemplates = isStarter ? [] : EVENT_TEMPLATES;
 
   const filteredTemplates =
     selectedCategory === "Tümü"
@@ -230,261 +226,393 @@ export default function ThemeCustomizer({
         )}
 
         <form onSubmit={handleSave} className="space-y-6">
+          {/* STARTER PAKETİ İÇİN KISITLI TASARIM BİLGİ KUTUSU */}
+          {isStarter && (
+            <div className="p-4 rounded-2xl bg-amber-50/90 border border-amber-200 text-amber-950 space-y-2 shadow-xs">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Lock className="h-4 w-4 text-amber-700 shrink-0" />
+                  <span className="text-xs font-bold uppercase tracking-wider text-amber-900">
+                    Başlangıç Paketi (Starter) - Kısıtlı Tasarım Modu
+                  </span>
+                </div>
+                <span className="text-[10px] font-bold bg-amber-200 text-amber-900 px-2 py-0.5 rounded border border-amber-300">
+                  Sabit Tema
+                </span>
+              </div>
+              <p className="text-xs text-amber-800 leading-relaxed">
+                Başlangıç paketinde renk paleti, hazır şablonlar ve yazı tipleri konsept gereği sabittir. Etkinlik başlığınızı, tarihinizi, misafir notunuzu ve hazır arka planlarınızı aşağıdan dilediğiniz gibi güncelleyebilirsiniz. Dilediğiniz şablonu, özel renkleri ve Google Fonts yazı tiplerini kullanmak için <strong>Düğün, Yılbaşı veya Kurumsal</strong> pakete geçiş yapabilirsiniz.
+              </p>
+              <div className="flex items-center gap-2 pt-1">
+                <div className="flex items-center gap-1.5 p-1.5 rounded-xl bg-white border border-amber-200 shadow-2xs">
+                  <span className="h-4 w-4 rounded-md border border-black/10" style={{ backgroundColor: theme.primaryColor }} title="Ana Renk" />
+                  <span className="h-4 w-4 rounded-md border border-black/10" style={{ backgroundColor: theme.secondaryColor }} title="Vurgu Rengi" />
+                  <span className="h-4 w-4 rounded-md border border-black/10" style={{ backgroundColor: theme.tertiaryColor }} title="Detay Rengi" />
+                  <span className="h-4 w-4 rounded-md border border-black/10" style={{ backgroundColor: theme.backgroundColor }} title="Zemin Rengi" />
+                </div>
+                <span className="text-[11px] font-semibold text-amber-900">Sabit Sıcak Pastel Konsepti</span>
+              </div>
+            </div>
+          )}
+
           {/* 1. Hazır Tasarım Şablonları */}
-          <div className="space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <label className="text-xs font-bold uppercase tracking-wider text-zinc-800 flex items-center gap-2">
-                <Layers className="h-4 w-4 text-amber-600" />
-                <span>Hazır Tasarım Şablonları ({packageTemplates.length})</span>
-              </label>
-              <div className="flex flex-wrap gap-1">
-                {availableCategories.map((cat) => (
+          {isStarter ? (
+            <div className="space-y-2 opacity-65">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold uppercase tracking-wider text-zinc-600 flex items-center gap-2">
+                  <Lock className="h-3.5 w-3.5 text-zinc-400" />
+                  <span>Hazır Tasarım Şablonları</span>
+                </label>
+                <span className="text-[10px] font-semibold text-zinc-400 bg-zinc-100 px-2 py-0.5 rounded flex items-center gap-1">
+                  <Lock className="h-2.5 w-2.5" /> Başlangıç Paketinde Sabit
+                </span>
+              </div>
+              <div className="p-3.5 rounded-2xl border border-zinc-200 bg-zinc-50 text-xs text-zinc-500 flex items-center justify-between">
+                <span>Varsayılan: Sıcak Pastel Şeftali & Vanilya Kutlama Teması</span>
+                <span className="text-[10px] text-zinc-400 font-mono">Sabit</span>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <label className="text-xs font-bold uppercase tracking-wider text-zinc-800 flex items-center gap-2">
+                  <Layers className="h-4 w-4 text-amber-600" />
+                  <span>Hazır Tasarım Şablonları ({packageTemplates.length})</span>
+                </label>
+                <div className="flex flex-wrap gap-1">
+                  {availableCategories.map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setSelectedCategory(cat)}
+                      className={`px-2 py-0.5 rounded-md text-[10px] font-semibold transition-all cursor-pointer ${
+                        selectedCategory === cat
+                          ? "bg-zinc-900 text-white"
+                          : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200"
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-60 overflow-y-auto p-1.5 rounded-2xl border border-zinc-200 bg-zinc-50/50">
+                {filteredTemplates.map((tmpl) => (
                   <button
-                    key={cat}
+                    key={tmpl.id}
                     type="button"
-                    onClick={() => setSelectedCategory(cat)}
-                    className={`px-2 py-0.5 rounded-md text-[10px] font-semibold transition-all ${
-                      selectedCategory === cat
-                        ? "bg-zinc-900 text-white"
-                        : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200"
+                    onClick={() => applyTemplate(tmpl)}
+                    className={`p-2.5 rounded-xl border text-left text-xs transition-all cursor-pointer ${
+                      theme.templateId === tmpl.id
+                        ? "border-amber-500 ring-2 ring-amber-500/20 bg-amber-50/40 font-semibold"
+                        : "border-zinc-200 bg-white hover:border-zinc-300"
                     }`}
                   >
-                    {cat}
+                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-600 block w-fit mb-1">
+                      {tmpl.category}
+                    </span>
+                    <p className="font-bold text-zinc-900 truncate">{tmpl.name}</p>
+                    <p className="text-[10px] text-zinc-400 truncate mt-0.5" style={{ fontFamily: tmpl.fontFamily }}>
+                      {tmpl.fontFamily}
+                    </p>
                   </button>
                 ))}
               </div>
             </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-60 overflow-y-auto p-1.5 rounded-2xl border border-zinc-200 bg-zinc-50/50">
-              {filteredTemplates.map((tmpl) => (
-                <button
-                  key={tmpl.id}
-                  type="button"
-                  onClick={() => applyTemplate(tmpl)}
-                  className={`p-2.5 rounded-xl border text-left text-xs transition-all ${
-                    theme.templateId === tmpl.id
-                      ? "border-amber-500 ring-2 ring-amber-500/20 bg-amber-50/40 font-semibold"
-                      : "border-zinc-200 bg-white hover:border-zinc-300"
-                  }`}
-                >
-                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-600 block w-fit mb-1">
-                    {tmpl.category}
-                  </span>
-                  <p className="font-bold text-zinc-900 truncate">{tmpl.name}</p>
-                  <p className="text-[10px] text-zinc-400 truncate mt-0.5" style={{ fontFamily: tmpl.fontFamily }}>
-                    {tmpl.fontFamily}
-                  </p>
-                </button>
-              ))}
-            </div>
-          </div>
+          )}
 
           {/* 2. Google Fonts Kataloğu & Özel Font Girişi */}
-          <div className="space-y-3">
-            <label className="text-xs font-bold uppercase tracking-wider text-zinc-800 flex items-center gap-2">
-              <Type className="h-4 w-4 text-indigo-600" />
-              <span>Google Fonts (Tüm Fontlar)</span>
-            </label>
-
-            <div className="space-y-2">
-              <select
-                value={theme.fontFamily}
-                onChange={(e) => {
-                  loadGoogleFontDynamic(e.target.value);
-                  setTheme({ ...theme, fontFamily: e.target.value });
-                }}
-                className="w-full rounded-xl border border-zinc-200 px-3.5 py-2.5 text-xs text-zinc-900 bg-white focus:outline-none focus:border-zinc-900"
-              >
-                {POPULAR_GOOGLE_FONTS.map((f) => (
-                  <option key={f.name} value={f.name}>
-                    {f.name} ({f.category})
-                  </option>
-                ))}
-              </select>
-
-              {/* İstediğin Google Fontunu Yaz */}
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  placeholder="Veya Google Fonts'tan dilediğiniz font adını yazın..."
-                  value={customFontInput}
-                  onChange={(e) => setCustomFontInput(e.target.value)}
-                  className="flex-1 rounded-xl border border-zinc-200 px-3 py-2 text-xs text-zinc-900 placeholder-zinc-400 focus:outline-none focus:border-zinc-900"
-                />
-                <button
-                  type="button"
-                  onClick={handleCustomFontSubmit}
-                  className="px-3.5 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-semibold shrink-0"
-                >
-                  Uygula
-                </button>
+          {isStarter ? (
+            <div className="space-y-2 opacity-65">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold uppercase tracking-wider text-zinc-600 flex items-center gap-2">
+                  <Lock className="h-3.5 w-3.5 text-zinc-400" />
+                  <span>Yazı Tipi (Google Fonts)</span>
+                </label>
+                <span className="text-[10px] font-semibold text-zinc-400 bg-zinc-100 px-2 py-0.5 rounded flex items-center gap-1">
+                  <Lock className="h-2.5 w-2.5" /> Başlangıç Paketinde Sabit
+                </span>
+              </div>
+              <div className="p-3 rounded-xl border border-zinc-200 bg-zinc-50 text-xs text-zinc-700 font-medium">
+                {theme.fontFamily || "Playfair Display"}
               </div>
             </div>
-          </div>
-
-          {/* 3. Birincil, İkincil, Üçüncül Renk Seçenekleri & Pastel Paletler */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
+          ) : (
+            <div className="space-y-3">
               <label className="text-xs font-bold uppercase tracking-wider text-zinc-800 flex items-center gap-2">
-                <Palette className="h-4 w-4 text-amber-600" />
-                <span>Pastel Renk Paletleri & Özel Renkler</span>
+                <Type className="h-4 w-4 text-indigo-600" />
+                <span>Google Fonts (Tüm Fontlar)</span>
               </label>
-              <span className="text-[10px] text-zinc-400 font-semibold uppercase">
-                Tek Tıkla Pastel Uygula
-              </span>
-            </div>
 
-            {/* Hızlı Pastel Palet Seçicileri */}
-            <div className="flex flex-wrap gap-1.5 pb-1">
-              {[
-                {
-                  name: "🌿 Adaçayı & Keten",
-                  primary: "#546e55",
-                  secondary: "#9bb59c",
-                  tertiary: "#e1ebe0",
-                  bg: "#f4f6f3",
-                  text: "#202a21",
-                },
-                {
-                  name: "🌸 Gül Kurusu & Kaşmir",
-                  primary: "#9c5f6e",
-                  secondary: "#d59fa9",
-                  tertiary: "#f0dbe0",
-                  bg: "#f9f4f5",
-                  text: "#2b1b20",
-                },
-                {
-                  name: "🍑 Şeftali & Vanilya",
-                  primary: "#c86d51",
-                  secondary: "#e6b09c",
-                  tertiary: "#f3e3d9",
-                  bg: "#faf5f0",
-                  text: "#382923",
-                },
-                {
-                  name: "❄️ Kar Mavisi & Buz",
-                  primary: "#4f728c",
-                  secondary: "#9ec0d6",
-                  tertiary: "#deedf5",
-                  bg: "#f0f5f9",
-                  text: "#1d2933",
-                },
-                {
-                  name: "🪻 Lavanta & Leylak",
-                  primary: "#71638a",
-                  secondary: "#b2a5c9",
-                  tertiary: "#e5e0ee",
-                  bg: "#f5f3f8",
-                  text: "#262030",
-                },
-                {
-                  name: "☕ Ilık Yulaf & Latte",
-                  primary: "#9e6f54",
-                  secondary: "#d4a991",
-                  tertiary: "#ece0d6",
-                  bg: "#f8f5f0",
-                  text: "#32231a",
-                },
-              ].map((p) => (
-                <button
-                  key={p.name}
-                  type="button"
-                  onClick={() =>
-                    setTheme({
-                      ...theme,
-                      primaryColor: p.primary,
-                      buttonColor: p.primary,
-                      secondaryColor: p.secondary,
-                      accentColor: p.secondary,
-                      tertiaryColor: p.tertiary,
-                      backgroundColor: p.bg,
-                      textColor: p.text,
-                    })
-                  }
-                  className="px-2.5 py-1 rounded-xl text-[11px] font-semibold border border-zinc-200 hover:border-zinc-400 bg-white shadow-2xs transition-all cursor-pointer flex items-center gap-1.5"
+              <div className="space-y-2">
+                <select
+                  value={theme.fontFamily}
+                  onChange={(e) => {
+                    loadGoogleFontDynamic(e.target.value);
+                    setTheme({ ...theme, fontFamily: e.target.value });
+                  }}
+                  className="w-full rounded-xl border border-zinc-200 px-3.5 py-2.5 text-xs text-zinc-900 bg-white focus:outline-none focus:border-zinc-900 cursor-pointer"
                 >
-                  <span
-                    className="w-2.5 h-2.5 rounded-full inline-block"
-                    style={{ backgroundColor: p.primary }}
-                  />
-                  <span>{p.name}</span>
-                </button>
-              ))}
-            </div>
+                  {POPULAR_GOOGLE_FONTS.map((f) => (
+                    <option key={f.name} value={f.name}>
+                      {f.name} ({f.category})
+                    </option>
+                  ))}
+                </select>
 
-            <div className="grid grid-cols-3 gap-3 p-3.5 rounded-2xl border border-zinc-200 bg-zinc-50/50">
-              {/* Birincil Renk */}
-              <div>
-                <label className="block text-[11px] font-bold text-zinc-700 mb-1">
-                  Birincil Renk (Buton)
-                </label>
-                <div className="flex items-center gap-2">
+                {/* İstediğin Google Fontunu Yaz */}
+                <div className="flex gap-2">
                   <input
-                    type="color"
-                    value={theme.primaryColor || theme.buttonColor}
-                    onChange={(e) =>
-                      setTheme({
-                        ...theme,
-                        primaryColor: e.target.value,
-                        buttonColor: e.target.value,
-                      })
-                    }
-                    className="h-8 w-8 rounded-lg border border-zinc-300 cursor-pointer bg-transparent"
+                    type="text"
+                    placeholder="Veya Google Fonts'tan dilediğiniz font adını yazın..."
+                    value={customFontInput}
+                    onChange={(e) => setCustomFontInput(e.target.value)}
+                    className="flex-1 rounded-xl border border-zinc-200 px-3 py-2 text-xs text-zinc-900 placeholder-zinc-400 focus:outline-none focus:border-zinc-900"
                   />
-                  <span className="text-[11px] font-mono text-zinc-600">
-                    {theme.primaryColor || theme.buttonColor}
-                  </span>
-                </div>
-              </div>
-
-              {/* İkincil Renk */}
-              <div>
-                <label className="block text-[11px] font-bold text-zinc-700 mb-1">
-                  İkincil Renk (Rozet/Vurgu)
-                </label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="color"
-                    value={theme.secondaryColor || theme.accentColor}
-                    onChange={(e) =>
-                      setTheme({
-                        ...theme,
-                        secondaryColor: e.target.value,
-                        accentColor: e.target.value,
-                      })
-                    }
-                    className="h-8 w-8 rounded-lg border border-zinc-300 cursor-pointer bg-transparent"
-                  />
-                  <span className="text-[11px] font-mono text-zinc-600">
-                    {theme.secondaryColor || theme.accentColor}
-                  </span>
-                </div>
-              </div>
-
-              {/* Üçüncül Renk */}
-              <div>
-                <label className="block text-[11px] font-bold text-zinc-700 mb-1">
-                  Üçüncül Renk (Detay)
-                </label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="color"
-                    value={theme.tertiaryColor || "#1e293b"}
-                    onChange={(e) =>
-                      setTheme({
-                        ...theme,
-                        tertiaryColor: e.target.value,
-                      })
-                    }
-                    className="h-8 w-8 rounded-lg border border-zinc-300 cursor-pointer bg-transparent"
-                  />
-                  <span className="text-[11px] font-mono text-zinc-600">
-                    {theme.tertiaryColor || "#1e293b"}
-                  </span>
+                  <button
+                    type="button"
+                    onClick={handleCustomFontSubmit}
+                    className="px-3.5 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-semibold shrink-0 cursor-pointer"
+                  >
+                    Uygula
+                  </button>
                 </div>
               </div>
             </div>
-          </div>
+          )}
+
+          {/* 3. Birincil, İkincil, Üçüncül, Arka Plan ve Metin Renk Seçenekleri & Pastel Paletler */}
+          {isStarter ? (
+            <div className="space-y-2 opacity-65">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold uppercase tracking-wider text-zinc-600 flex items-center gap-2">
+                  <Lock className="h-3.5 w-3.5 text-zinc-400" />
+                  <span>Renk Paleti & Renk Seçiciler</span>
+                </label>
+                <span className="text-[10px] font-semibold text-zinc-400 bg-zinc-100 px-2 py-0.5 rounded flex items-center gap-1">
+                  <Lock className="h-2.5 w-2.5" /> Başlangıç Paketinde Sabit
+                </span>
+              </div>
+              <div className="flex items-center gap-2 p-3.5 rounded-2xl border border-zinc-200 bg-zinc-50">
+                <span className="h-5 w-5 rounded-md border border-black/10 shadow-xs" style={{ backgroundColor: theme.primaryColor }} title="Ana Renk" />
+                <span className="h-5 w-5 rounded-md border border-black/10 shadow-xs" style={{ backgroundColor: theme.secondaryColor }} title="Vurgu Rengi" />
+                <span className="h-5 w-5 rounded-md border border-black/10 shadow-xs" style={{ backgroundColor: theme.tertiaryColor }} title="Detay Rengi" />
+                <span className="h-5 w-5 rounded-md border border-black/10 shadow-xs" style={{ backgroundColor: theme.backgroundColor }} title="Zemin Rengi" />
+                <span className="text-xs text-zinc-500 ml-2">Sabit Pastel Konsept Renkleri</span>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold uppercase tracking-wider text-zinc-800 flex items-center gap-2">
+                  <Palette className="h-4 w-4 text-amber-600" />
+                  <span>Pastel Renk Paletleri & Detaylı Renk Seçiciler</span>
+                </label>
+                <span className="text-[10px] text-zinc-400 font-semibold uppercase">
+                  Tek Tıkla Pastel Uygula
+                </span>
+              </div>
+
+              {/* Hızlı Pastel Palet Seçicileri */}
+              <div className="flex flex-wrap gap-1.5 pb-1">
+                {[
+                  {
+                    name: "🌿 Adaçayı & Keten",
+                    primary: "#546e55",
+                    secondary: "#9bb59c",
+                    tertiary: "#e1ebe0",
+                    bg: "#f4f6f3",
+                    text: "#202a21",
+                  },
+                  {
+                    name: "🌸 Gül Kurusu & Kaşmir",
+                    primary: "#9c5f6e",
+                    secondary: "#d59fa9",
+                    tertiary: "#f0dbe0",
+                    bg: "#f9f4f5",
+                    text: "#2b1b20",
+                  },
+                  {
+                    name: "🍑 Şeftali & Vanilya",
+                    primary: "#c86d51",
+                    secondary: "#e6b09c",
+                    tertiary: "#f3e3d9",
+                    bg: "#faf5f0",
+                    text: "#382923",
+                  },
+                  {
+                    name: "❄️ Kar Mavisi & Buz",
+                    primary: "#4f728c",
+                    secondary: "#9ec0d6",
+                    tertiary: "#deedf5",
+                    bg: "#f0f5f9",
+                    text: "#1d2933",
+                  },
+                  {
+                    name: "🪻 Lavanta & Leylak",
+                    primary: "#71638a",
+                    secondary: "#b2a5c9",
+                    tertiary: "#e5e0ee",
+                    bg: "#f5f3f8",
+                    text: "#262030",
+                  },
+                  {
+                    name: "☕ Ilık Yulaf & Latte",
+                    primary: "#9e6f54",
+                    secondary: "#d4a991",
+                    tertiary: "#ece0d6",
+                    bg: "#f8f5f0",
+                    text: "#32231a",
+                  },
+                ].map((p) => (
+                  <button
+                    key={p.name}
+                    type="button"
+                    onClick={() =>
+                      setTheme({
+                        ...theme,
+                        primaryColor: p.primary,
+                        buttonColor: p.primary,
+                        secondaryColor: p.secondary,
+                        accentColor: p.secondary,
+                        tertiaryColor: p.tertiary,
+                        backgroundColor: p.bg,
+                        textColor: p.text,
+                      })
+                    }
+                    className="px-2.5 py-1 rounded-xl text-[11px] font-semibold border border-zinc-200 hover:border-zinc-400 bg-white shadow-2xs transition-all cursor-pointer flex items-center gap-1.5"
+                  >
+                    <span
+                      className="w-2.5 h-2.5 rounded-full inline-block"
+                      style={{ backgroundColor: p.primary }}
+                    />
+                    <span>{p.name}</span>
+                  </button>
+                ))}
+              </div>
+
+              {/* 5 Adet Detaylı Renk Seçici (Tüm Temaya Tam Müdahale) */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 p-3.5 rounded-2xl border border-zinc-200 bg-zinc-50/50">
+                {/* Birincil Renk (Buton) */}
+                <div>
+                  <label className="block text-[11px] font-bold text-zinc-700 mb-1">
+                    Birincil (Buton)
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      value={theme.primaryColor || theme.buttonColor || "#d4af37"}
+                      onChange={(e) =>
+                        setTheme({
+                          ...theme,
+                          primaryColor: e.target.value,
+                          buttonColor: e.target.value,
+                        })
+                      }
+                      className="h-8 w-8 rounded-lg border border-zinc-300 cursor-pointer bg-transparent"
+                    />
+                    <span className="text-[10px] font-mono text-zinc-600">
+                      {theme.primaryColor || theme.buttonColor}
+                    </span>
+                  </div>
+                </div>
+
+                {/* İkincil Renk (Vurgu) */}
+                <div>
+                  <label className="block text-[11px] font-bold text-zinc-700 mb-1">
+                    İkincil (Vurgu)
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      value={theme.secondaryColor || theme.accentColor || "#f3e5ab"}
+                      onChange={(e) =>
+                        setTheme({
+                          ...theme,
+                          secondaryColor: e.target.value,
+                          accentColor: e.target.value,
+                        })
+                      }
+                      className="h-8 w-8 rounded-lg border border-zinc-300 cursor-pointer bg-transparent"
+                    />
+                    <span className="text-[10px] font-mono text-zinc-600">
+                      {theme.secondaryColor || theme.accentColor}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Üçüncül Renk (Detay) */}
+                <div>
+                  <label className="block text-[11px] font-bold text-zinc-700 mb-1">
+                    Üçüncül (Detay)
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      value={theme.tertiaryColor || "#1e293b"}
+                      onChange={(e) =>
+                        setTheme({
+                          ...theme,
+                          tertiaryColor: e.target.value,
+                        })
+                      }
+                      className="h-8 w-8 rounded-lg border border-zinc-300 cursor-pointer bg-transparent"
+                    />
+                    <span className="text-[10px] font-mono text-zinc-600">
+                      {theme.tertiaryColor || "#1e293b"}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Arka Plan Rengi */}
+                <div>
+                  <label className="block text-[11px] font-bold text-zinc-700 mb-1">
+                    Zemin (Arka Plan)
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      value={theme.backgroundColor || "#f4f6f3"}
+                      onChange={(e) =>
+                        setTheme({
+                          ...theme,
+                          backgroundColor: e.target.value,
+                        })
+                      }
+                      className="h-8 w-8 rounded-lg border border-zinc-300 cursor-pointer bg-transparent"
+                    />
+                    <span className="text-[10px] font-mono text-zinc-600">
+                      {theme.backgroundColor || "#f4f6f3"}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Metin / Yazı Rengi */}
+                <div>
+                  <label className="block text-[11px] font-bold text-zinc-700 mb-1">
+                    Yazı & Başlık Rengi
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      value={theme.textColor || "#202a21"}
+                      onChange={(e) =>
+                        setTheme({
+                          ...theme,
+                          textColor: e.target.value,
+                        })
+                      }
+                      className="h-8 w-8 rounded-lg border border-zinc-300 cursor-pointer bg-transparent"
+                    />
+                    <span className="text-[10px] font-mono text-zinc-600">
+                      {theme.textColor || "#202a21"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* 4. Arka Plan Resmi ve Bulanıklık (Blur) Ayarı */}
           <div className="space-y-3">

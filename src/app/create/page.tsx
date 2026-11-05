@@ -11,6 +11,8 @@ import {
   PACKAGE_CURATED_BACKGROUNDS,
   loadGoogleFontDynamic,
   POPULAR_GOOGLE_FONTS,
+  EVENT_TEMPLATES,
+  EventTemplate,
 } from "@/utils/themePresets";
 import { QRCodeSVG } from "qrcode.react";
 import confetti from "canvas-confetti";
@@ -39,6 +41,7 @@ import {
   Upload,
   Sliders,
   ImageIcon,
+  Layers,
 } from "lucide-react";
 
 export default function CreateEventPage() {
@@ -79,7 +82,40 @@ export default function CreateEventPage() {
   // ADIM 3: Canlı Tema & Renk Özelleştirme State'leri
   const [selectedTheme, setSelectedTheme] = useState<ThemeSettings>(PACKAGE_DEFAULT_THEMES.wedding);
   const [creating, setCreating] = useState(false);
+  const [themeCategory, setThemeCategory] = useState<string>("Tümü");
+  const [customFontInput, setCustomFontInput] = useState<string>("");
   const bgInputRef = useRef<HTMLInputElement>(null);
+
+  const handleApplyTemplate = (tmpl: EventTemplate) => {
+    loadGoogleFontDynamic(tmpl.fontFamily);
+    setSelectedTheme((prev) => ({
+      ...prev,
+      templateId: tmpl.id,
+      backgroundColor: tmpl.backgroundColor,
+      primaryColor: tmpl.primaryColor,
+      secondaryColor: tmpl.secondaryColor,
+      tertiaryColor: tmpl.tertiaryColor,
+      buttonColor: tmpl.buttonColor,
+      buttonTextColor: tmpl.buttonTextColor,
+      textColor: tmpl.textColor,
+      accentColor: tmpl.accentColor,
+      fontFamily: tmpl.fontFamily,
+      backgroundType: "image",
+      backgroundImageUrl: tmpl.backgroundImageUrl,
+      backgroundBlur: tmpl.backgroundBlur,
+      welcomeMessage: tmpl.welcomeMessage,
+      extraNote: tmpl.extraNote || prev.extraNote,
+    }));
+  };
+
+  const handleCustomFontSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!customFontInput.trim()) return;
+    const fontName = customFontInput.trim();
+    loadGoogleFontDynamic(fontName);
+    setSelectedTheme((prev) => ({ ...prev, fontFamily: fontName }));
+    setCustomFontInput("");
+  };
 
   const handleCustomBgFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -844,137 +880,248 @@ export default function CreateEventPage() {
                   </p>
                 </div>
 
-                {/* 1. TEMA SABİTLEMESİ (MEGA BUNDLE HARİÇ SABİT, MEGA BUNDLE'DA TÜMÜ SERBEST) */}
-                {verifiedPackage.id === "mega_bundle" ? (
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-bold uppercase tracking-wider text-purple-900 flex items-center gap-1.5">
-                        <Sparkles className="h-3.5 w-3.5 text-purple-600" />
-                        <span>Mega Bundle VIP: Tema Paleti Seçimi</span>
-                      </label>
-                      <span className="text-[10px] font-bold text-purple-700 bg-purple-100 px-2 py-0.5 rounded-md">
-                        Sınırsız Özgürlük
-                      </span>
+                {/* KONTROLLER: STARTER PAKETİ İÇİN KISITLI, DİĞER TÜM PAKETLER İÇİN TAM ERİŞİM */}
+                {verifiedPackage.id === "starter" ? (
+                  /* ================= STARTER PAKETİ: KISITLI TASARIM ================= */
+                  <div className="space-y-4">
+                    {/* Sabit Tema Uyarı ve Bilgilendirme Kartı */}
+                    <div className="p-4 rounded-2xl border border-amber-200 bg-amber-50/80 text-amber-950 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
+                          <Lock className="h-4 w-4 text-amber-700" />
+                          <span>Başlangıç Paketi (Starter) - Kısıtlı Tasarım</span>
+                        </span>
+                        <span className="text-[10px] font-bold text-amber-800 bg-amber-100/90 px-2.5 py-0.5 rounded-md border border-amber-200">
+                          Sabit Konsept
+                        </span>
+                      </div>
+                      <p className="text-xs text-amber-800 leading-relaxed">
+                        Başlangıç paketinde renk paleti, hazır şablonlar ve yazı tipleri konsept gereği sabittir. Etkinlik temanız <strong>Sıcak Pastel Şeftali & Vanilya</strong> olarak yapılandırılmıştır. Tüm temaya müdahale etmek, dilediğiniz şablonu, özel renkleri ve Google Fonts yazı tiplerini seçmek için <strong>Düğün, Yılbaşı veya Kurumsal</strong> paket gereklidir.
+                      </p>
+                      <div className="flex items-center gap-2 pt-1">
+                        <div className="flex items-center gap-1.5 p-1.5 rounded-xl bg-white border border-amber-200 shadow-2xs">
+                          <span className="h-4 w-4 rounded-md border border-black/10" style={{ backgroundColor: selectedTheme.primaryColor }} title="Ana Renk" />
+                          <span className="h-4 w-4 rounded-md border border-black/10" style={{ backgroundColor: selectedTheme.secondaryColor }} title="Vurgu Rengi" />
+                          <span className="h-4 w-4 rounded-md border border-black/10" style={{ backgroundColor: selectedTheme.tertiaryColor }} title="Detay Rengi" />
+                          <span className="h-4 w-4 rounded-md border border-black/10" style={{ backgroundColor: selectedTheme.backgroundColor }} title="Zemin Rengi" />
+                        </div>
+                        <span className="text-[11px] font-medium text-amber-900">Sabit Pastel Konsepti</span>
+                      </div>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                      {[
-                        {
-                          name: "Adaçayı Yeşili",
-                          theme: PACKAGE_DEFAULT_THEMES.wedding,
-                          colors: ["#546e55", "#9bb59c", "#f4f6f3"],
-                        },
-                        {
-                          name: "Şeftali & Vanilya",
-                          theme: PACKAGE_DEFAULT_THEMES.starter,
-                          colors: ["#c86d51", "#e6b09c", "#faf5f0"],
-                        },
-                        {
-                          name: "Toz Mavi",
-                          theme: PACKAGE_DEFAULT_THEMES.newyear,
-                          colors: ["#3b6b88", "#93b8d1", "#f2f7fa"],
-                        },
-                        {
-                          name: "Pastel Antrasit",
-                          theme: PACKAGE_DEFAULT_THEMES.corporate,
-                          colors: ["#334155", "#94a3b8", "#f8fafc"],
-                        },
-                        {
-                          name: "Gül & Kaşmir",
-                          theme: PACKAGE_DEFAULT_THEMES.mega_bundle,
-                          colors: ["#94526d", "#d4a5b8", "#faf4f6"],
-                        },
-                      ].map((item, idx) => {
-                        const isSelected = selectedTheme.paletteId === item.theme.paletteId;
-                        return (
-                          <button
-                            key={idx}
-                            type="button"
-                            onClick={() => {
+                    {/* Sabit Font Bilgisi */}
+                    <div className="p-3.5 rounded-2xl border border-zinc-200 bg-zinc-50/80 space-y-1">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 flex items-center gap-1">
+                        <Lock className="h-3 w-3" /> Sabit Yazı Tipi
+                      </span>
+                      <p className="text-xs font-semibold text-zinc-800">
+                        {selectedTheme.fontFamily || "Playfair Display"}
+                      </p>
+                    </div>
+
+                    {/* Starter Hazır Arka Planlar */}
+                    <div className="space-y-2 pt-1 border-t border-zinc-100">
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-bold uppercase tracking-wider text-zinc-700 flex items-center gap-1.5">
+                          <ImageIcon className="h-3.5 w-3.5 text-zinc-500" />
+                          <span>Başlangıç Paketi Hazır Arka Planları</span>
+                        </label>
+                        <span className="text-[10px] text-zinc-400">1 Tıkla Seçin</span>
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        {(PACKAGE_CURATED_BACKGROUNDS.starter || PACKAGE_CURATED_BACKGROUNDS.wedding).map((bg) => {
+                          const isSelected = (!bg.url && !selectedTheme.backgroundImageUrl) || (Boolean(bg.url) && selectedTheme.backgroundImageUrl === bg.url);
+                          return (
+                            <button
+                              key={bg.id}
+                              type="button"
+                              onClick={() => {
+                                if (!bg.url) {
+                                  setSelectedTheme((prev) => ({
+                                    ...prev,
+                                    backgroundType: "color",
+                                    backgroundImageUrl: "",
+                                    backgroundColor: "#ffffff",
+                                  }));
+                                } else {
+                                  setSelectedTheme((prev) => ({
+                                    ...prev,
+                                    backgroundType: "image",
+                                    backgroundImageUrl: bg.url,
+                                  }));
+                                }
+                              }}
+                              className={`group relative rounded-xl overflow-hidden border-2 transition-all cursor-pointer aspect-video sm:aspect-square flex flex-col justify-end text-left ${
+                                isSelected
+                                  ? "border-zinc-900 ring-2 ring-zinc-900/20 shadow-md scale-[1.02]"
+                                  : "border-zinc-200 hover:border-zinc-400 opacity-80 hover:opacity-100"
+                              }`}
+                            >
+                              {bg.url ? (
+                                /* eslint-disable-next-line @next/next/no-img-element */
+                                <img
+                                  src={bg.thumb || bg.url}
+                                  alt={bg.name}
+                                  className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                />
+                              ) : (
+                                <div className="absolute inset-0 bg-white border border-zinc-200 flex flex-col items-center justify-center p-2 text-center">
+                                  <span className="text-xs font-bold text-zinc-900">Net Beyaz</span>
+                                  <span className="text-[9px] text-zinc-400">Sade Zemin</span>
+                                </div>
+                              )}
+                              <div className="relative z-10 p-1.5 bg-gradient-to-t from-black/80 via-black/40 to-transparent w-full">
+                                <span className="text-[10px] font-semibold text-white block truncate leading-tight drop-shadow-sm">
+                                  {bg.name}
+                                </span>
+                              </div>
+                              {isSelected && (
+                                <div className="absolute top-1.5 right-1.5 h-4 w-4 rounded-full bg-zinc-900 text-white flex items-center justify-center shadow">
+                                  <Check className="h-2.5 w-2.5" />
+                                </div>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Kendi Resmini Yükleme */}
+                    <div className="space-y-2 pt-1 border-t border-zinc-100">
+                      <input
+                        ref={bgInputRef}
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={handleCustomBgFileChange}
+                      />
+                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-zinc-50 border border-zinc-200">
+                        <div className="space-y-0.5">
+                          <span className="text-xs font-bold text-zinc-900 flex items-center gap-1.5">
+                            <Upload className="h-3.5 w-3.5 text-zinc-700" />
+                            <span>Kendi Özel Arka Plan Resminizi Yükleyin</span>
+                          </span>
+                          <p className="text-[11px] text-zinc-500">
+                            Cihazınızdan dilediğiniz özel bir görseli yükleyebilirsiniz.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => bgInputRef.current?.click()}
+                          className="px-4 py-2.5 rounded-xl bg-white border border-zinc-300 hover:bg-zinc-100 text-xs font-bold text-zinc-800 transition-all cursor-pointer shrink-0 flex items-center justify-center gap-1.5 shadow-xs"
+                        >
+                          <Camera className="h-3.5 w-3.5" />
+                          <span>Resim Seç / Yükle</span>
+                        </button>
+                      </div>
+
+                      {/* Bulanıklık Slider */}
+                      <div className="flex items-center justify-between gap-3 px-1 pt-1 text-xs">
+                        <div className="flex items-center gap-1.5 text-zinc-600">
+                          <Sliders className="h-3.5 w-3.5" />
+                          <span className="text-[11px] font-semibold">Arka Plan Bulanıklık Seviyesi:</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="range"
+                            min="0"
+                            max="20"
+                            step="1"
+                            value={selectedTheme.backgroundBlur ?? 6}
+                            onChange={(e) =>
                               setSelectedTheme({
                                 ...selectedTheme,
-                                ...item.theme,
-                              });
-                              if (item.theme.fontFamily) loadGoogleFontDynamic(item.theme.fontFamily);
-                            }}
-                            className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
-                              isSelected
-                                ? "border-zinc-900 bg-zinc-50 ring-2 ring-zinc-900/10"
-                                : "border-zinc-200 hover:border-zinc-300 bg-white"
-                            }`}
-                          >
-                            <div className="flex items-center gap-1.5 mb-1.5">
-                              <div className="flex -space-x-1">
-                                {item.colors.map((c, cIdx) => (
-                                  <span
-                                    key={cIdx}
-                                    className="h-3 w-3 rounded-full border border-white shadow-xs"
-                                    style={{ backgroundColor: c }}
-                                  />
-                                ))}
-                              </div>
-                              {isSelected && <Check className="h-3 w-3 text-zinc-900 ml-auto" />}
-                            </div>
-                            <span className="text-[11px] font-semibold text-zinc-800 truncate">
-                              {item.name}
-                            </span>
-                          </button>
-                        );
-                      })}
+                                backgroundBlur: parseInt(e.target.value, 10),
+                              })
+                            }
+                            className="w-28 sm:w-36 accent-zinc-900 cursor-pointer"
+                          />
+                          <span className="text-[11px] font-mono font-bold text-zinc-700 w-7 text-right">
+                            {selectedTheme.backgroundBlur ?? 6}px
+                          </span>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 ) : (
-                  <div className="p-4 rounded-2xl border border-zinc-200 bg-zinc-50/70 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-700 flex items-center gap-1.5">
-                        <Palette className="h-3.5 w-3.5 text-zinc-600" />
-                        <span>Paketinize Özel Sabit Tasarım</span>
-                      </span>
-                      <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100/80 px-2.5 py-0.5 rounded-md">
-                        {verifiedPackage.name}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-4 pt-1">
-                      <div className="space-y-0.5">
-                        <p className="text-xs font-bold text-zinc-900">
-                          {verifiedPackage.id === "wedding"
-                            ? "Zarif Pastel Adaçayı Yeşili & Keten Beji"
-                            : verifiedPackage.id === "newyear"
-                            ? "Pudra Mavisi & Kış Parıltısı Teması"
-                            : verifiedPackage.id === "starter"
-                            ? "Sıcak Pastel Şeftali & Vanilya Teması"
-                            : "Sade Kurumsal Net Beyaz & Tok Siyah Tasarımı"}
-                        </p>
-                        <p className="text-[11px] text-zinc-500">
-                          {verifiedPackage.id === "corporate"
-                            ? "Kongre, lansman ve kurumsal şirket etkinlikleri için net beyaz zemin, tok siyah tipografi ve sade kurumsal buton. Ekstra süsleme asla yok."
-                            : "Bu renk paleti ve tipografi konsepti paketinize özel olarak sabitlenmiştir."}
-                        </p>
+                  /* ================= DİĞER TÜM PAKETLER: TÜM TEMAYA TAM MÜDAHALE ================= */
+                  <div className="space-y-5">
+                    {/* 1. HAZIR TASARIM ŞABLONLARI */}
+                    <div className="space-y-2.5">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <label className="text-xs font-bold uppercase tracking-wider text-zinc-800 flex items-center gap-2">
+                          <Layers className="h-4 w-4 text-purple-600" />
+                          <span>Hazır Tasarım Şablonları ({EVENT_TEMPLATES.length})</span>
+                        </label>
+                        <div className="flex flex-wrap gap-1">
+                          {[
+                            "Tümü",
+                            "Düğün",
+                            "Nişan & Söz",
+                            "Kına & Bekarlığa Veda",
+                            "Yılbaşı",
+                            "Doğum Günü",
+                            "Gala & Parti",
+                            "Mezuniyet & Balo",
+                          ].map((cat) => (
+                            <button
+                              key={cat}
+                              type="button"
+                              onClick={() => setThemeCategory(cat)}
+                              className={`px-2 py-0.5 rounded-md text-[10px] font-semibold transition-all cursor-pointer ${
+                                themeCategory === cat
+                                  ? "bg-zinc-900 text-white"
+                                  : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200"
+                              }`}
+                            >
+                              {cat}
+                            </button>
+                          ))}
+                        </div>
                       </div>
 
-                      <div className="flex items-center gap-1.5 shrink-0 p-1.5 rounded-xl bg-white border border-zinc-200 shadow-xs">
-                        <span
-                          className="h-5 w-5 rounded-lg border border-black/10 shadow-xs"
-                          style={{ backgroundColor: selectedTheme.primaryColor }}
-                          title="Ana Buton Rengi"
-                        />
-                        <span
-                          className="h-5 w-5 rounded-lg border border-black/10 shadow-xs"
-                          style={{ backgroundColor: selectedTheme.secondaryColor }}
-                          title="İkincil Çerçeve Rengi"
-                        />
-                        <span
-                          className="h-5 w-5 rounded-lg border border-black/10 shadow-xs"
-                          style={{ backgroundColor: selectedTheme.backgroundColor }}
-                          title="Arka Plan Rengi"
-                        />
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-56 overflow-y-auto p-1.5 rounded-2xl border border-zinc-200 bg-zinc-50/50">
+                        {(themeCategory === "Tümü"
+                          ? EVENT_TEMPLATES
+                          : EVENT_TEMPLATES.filter((t) => t.category === themeCategory)
+                        ).map((tmpl) => (
+                          <button
+                            key={tmpl.id}
+                            type="button"
+                            onClick={() => handleApplyTemplate(tmpl)}
+                            className={`p-2.5 rounded-xl border text-left text-xs transition-all cursor-pointer ${
+                              selectedTheme.templateId === tmpl.id
+                                ? "border-purple-600 ring-2 ring-purple-600/20 bg-purple-50/50 font-semibold"
+                                : "border-zinc-200 bg-white hover:border-zinc-300"
+                            }`}
+                          >
+                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-600 block w-fit mb-1">
+                              {tmpl.category}
+                            </span>
+                            <p className="font-bold text-zinc-900 truncate">{tmpl.name}</p>
+                            <p className="text-[10px] text-zinc-400 truncate mt-0.5" style={{ fontFamily: tmpl.fontFamily }}>
+                              {tmpl.fontFamily}
+                            </p>
+                          </button>
+                        ))}
                       </div>
                     </div>
 
-                    {/* Hızlı Pastel Renk Paletleri (Yönetim Panelindeki Gibi) */}
-                    {verifiedPackage.id !== "corporate" && (
-                      <div className="pt-2 border-t border-zinc-100 flex flex-wrap gap-1.5">
+                    {/* 2. PASTEL PALETLER VE 5 DETAYLI RENK SEÇİCİ */}
+                    <div className="space-y-2.5 pt-2 border-t border-zinc-100">
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-bold uppercase tracking-wider text-zinc-800 flex items-center gap-2">
+                          <Palette className="h-4 w-4 text-purple-600" />
+                          <span>Pastel Renk Paletleri & Detaylı Renk Seçiciler</span>
+                        </label>
+                        <span className="text-[10px] text-zinc-400 font-semibold uppercase">
+                          Tek Tıkla Pastel Uygula
+                        </span>
+                      </div>
+
+                      {/* Hızlı Pastel Palet Butonları */}
+                      <div className="flex flex-wrap gap-1.5 pb-1">
                         {[
                           { name: "🌿 Adaçayı & Keten", primary: "#546e55", secondary: "#9bb59c", tertiary: "#e1ebe0", bg: "#f4f6f3", text: "#202a21" },
                           { name: "🌸 Gül Kurusu & Kaşmir", primary: "#9c5f6e", secondary: "#d59fa9", tertiary: "#f0dbe0", bg: "#f9f4f5", text: "#2b1b20" },
@@ -998,193 +1145,313 @@ export default function CreateEventPage() {
                                 textColor: p.text,
                               }))
                             }
-                            className="px-2 py-1 rounded-lg text-[10px] font-semibold border border-zinc-200 hover:border-zinc-400 bg-white shadow-2xs transition-all cursor-pointer flex items-center gap-1.5"
+                            className="px-2.5 py-1 rounded-xl text-[11px] font-semibold border border-zinc-200 hover:border-zinc-400 bg-white shadow-2xs transition-all cursor-pointer flex items-center gap-1.5"
                           >
-                            <span className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: p.primary }} />
+                            <span className="w-2.5 h-2.5 rounded-full inline-block" style={{ backgroundColor: p.primary }} />
                             <span>{p.name}</span>
                           </button>
                         ))}
                       </div>
-                    )}
-                  </div>
-                )}
 
-                {/* 2. PAKETE ÖZEL SABİT ARKA PLAN RESİMLERİ (SEÇİM) */}
-                <div className="space-y-2 pt-2 border-t border-zinc-100">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold uppercase tracking-wider text-zinc-700 flex items-center gap-1.5">
-                      <ImageIcon className="h-3.5 w-3.5 text-zinc-500" />
-                      <span>
-                        {verifiedPackage.id === "wedding"
-                          ? "Düğün & Romantik Hazır Arka Planlar"
-                          : verifiedPackage.id === "newyear"
-                          ? "Yılbaşı & Parti Hazır Arka Planları"
-                          : verifiedPackage.id === "starter"
-                          ? "Kutlama & Parti Hazır Arka Planları"
-                          : verifiedPackage.id === "corporate"
-                          ? "Kurumsal Arka Plan Seçenekleri (İsteğe Bağlı)"
-                          : "VIP Hazır Arka Plan Seçenekleri"}
-                      </span>
-                    </label>
-                    <span className="text-[10px] text-zinc-400">
-                      {verifiedPackage.id === "corporate" ? "Varsayılan Net Beyaz" : "1 Tıkla Seçin"}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    {(PACKAGE_CURATED_BACKGROUNDS[verifiedPackage.id as PackageType] || PACKAGE_CURATED_BACKGROUNDS.wedding).map((bg) => {
-                      const isSelected = (!bg.url && !selectedTheme.backgroundImageUrl) || (Boolean(bg.url) && selectedTheme.backgroundImageUrl === bg.url);
-                      return (
-                        <button
-                          key={bg.id}
-                          type="button"
-                          onClick={() => {
-                            if (!bg.url) {
-                              setSelectedTheme((prev) => ({
-                                ...prev,
-                                backgroundType: "color",
-                                backgroundImageUrl: "",
-                                backgroundColor: "#ffffff",
-                              }));
-                            } else {
-                              setSelectedTheme((prev) => ({
-                                ...prev,
-                                backgroundType: "image",
-                                backgroundImageUrl: bg.url,
-                              }));
-                            }
-                          }}
-                          className={`group relative rounded-xl overflow-hidden border-2 transition-all cursor-pointer aspect-video sm:aspect-square flex flex-col justify-end text-left ${
-                            isSelected
-                              ? "border-zinc-900 ring-2 ring-zinc-900/20 shadow-md scale-[1.02]"
-                              : "border-zinc-200 hover:border-zinc-400 opacity-80 hover:opacity-100"
-                          }`}
-                        >
-                          {bg.url ? (
-                            /* eslint-disable-next-line @next/next/no-img-element */
-                            <img
-                              src={bg.thumb || bg.url}
-                              alt={bg.name}
-                              className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      {/* 5 Renk Seçici Izgarası */}
+                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 p-3.5 rounded-2xl border border-zinc-200 bg-zinc-50/50">
+                        {/* Birincil Buton Rengi */}
+                        <div>
+                          <label className="block text-[11px] font-bold text-zinc-700 mb-1">
+                            Birincil (Buton)
+                          </label>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="color"
+                              value={selectedTheme.primaryColor || selectedTheme.buttonColor || "#546e55"}
+                              onChange={(e) =>
+                                setSelectedTheme((prev) => ({
+                                  ...prev,
+                                  primaryColor: e.target.value,
+                                  buttonColor: e.target.value,
+                                }))
+                              }
+                              className="h-8 w-8 rounded-lg border border-zinc-300 cursor-pointer bg-transparent"
                             />
-                          ) : (
-                            <div className="absolute inset-0 bg-white border border-zinc-200 flex flex-col items-center justify-center p-2 text-center">
-                              <span className="text-xs font-bold text-zinc-900">Net Beyaz</span>
-                              <span className="text-[9px] text-zinc-400">Sade Zemin</span>
-                            </div>
-                          )}
-
-                          <div className="relative z-10 p-1.5 bg-gradient-to-t from-black/80 via-black/40 to-transparent w-full">
-                            <span className="text-[10px] font-semibold text-white block truncate leading-tight drop-shadow-sm">
-                              {bg.name}
+                            <span className="text-[10px] font-mono text-zinc-600">
+                              {selectedTheme.primaryColor || selectedTheme.buttonColor}
                             </span>
                           </div>
-                          {isSelected && (
-                            <div className="absolute top-1.5 right-1.5 h-4 w-4 rounded-full bg-zinc-900 text-white flex items-center justify-center shadow">
-                              <Check className="h-2.5 w-2.5" />
-                            </div>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                        </div>
 
-                {/* 3. KENDİ RESMİNİ YÜKLEME (TÜM PAKETLER İÇİN AKTİF) */}
-                <div className="space-y-2 pt-2 border-t border-zinc-100">
-                  <input
-                    ref={bgInputRef}
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={handleCustomBgFileChange}
-                  />
+                        {/* İkincil Vurgu Rengi */}
+                        <div>
+                          <label className="block text-[11px] font-bold text-zinc-700 mb-1">
+                            İkincil (Vurgu)
+                          </label>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="color"
+                              value={selectedTheme.secondaryColor || selectedTheme.accentColor || "#9bb59c"}
+                              onChange={(e) =>
+                                setSelectedTheme((prev) => ({
+                                  ...prev,
+                                  secondaryColor: e.target.value,
+                                  accentColor: e.target.value,
+                                }))
+                              }
+                              className="h-8 w-8 rounded-lg border border-zinc-300 cursor-pointer bg-transparent"
+                            />
+                            <span className="text-[10px] font-mono text-zinc-600">
+                              {selectedTheme.secondaryColor || selectedTheme.accentColor}
+                            </span>
+                          </div>
+                        </div>
 
-                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-zinc-50 border border-zinc-200">
-                    <div className="space-y-0.5">
-                      <span className="text-xs font-bold text-zinc-900 flex items-center gap-1.5">
-                        <Upload className="h-3.5 w-3.5 text-zinc-700" />
-                        <span>Kendi Özel Arka Plan Resminizi Yükleyin</span>
-                      </span>
-                      <p className="text-[11px] text-zinc-500">
-                        Cihazınızdan nişan, davetiye veya istediğiniz özel bir görseli yükleyebilirsiniz.
-                      </p>
+                        {/* Üçüncül Detay Rengi */}
+                        <div>
+                          <label className="block text-[11px] font-bold text-zinc-700 mb-1">
+                            Üçüncül (Detay)
+                          </label>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="color"
+                              value={selectedTheme.tertiaryColor || "#e1ebe0"}
+                              onChange={(e) =>
+                                setSelectedTheme((prev) => ({
+                                  ...prev,
+                                  tertiaryColor: e.target.value,
+                                }))
+                              }
+                              className="h-8 w-8 rounded-lg border border-zinc-300 cursor-pointer bg-transparent"
+                            />
+                            <span className="text-[10px] font-mono text-zinc-600">
+                              {selectedTheme.tertiaryColor || "#e1ebe0"}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Zemin / Arka Plan Rengi */}
+                        <div>
+                          <label className="block text-[11px] font-bold text-zinc-700 mb-1">
+                            Zemin (Arka Plan)
+                          </label>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="color"
+                              value={selectedTheme.backgroundColor || "#f4f6f3"}
+                              onChange={(e) =>
+                                setSelectedTheme((prev) => ({
+                                  ...prev,
+                                  backgroundColor: e.target.value,
+                                }))
+                              }
+                              className="h-8 w-8 rounded-lg border border-zinc-300 cursor-pointer bg-transparent"
+                            />
+                            <span className="text-[10px] font-mono text-zinc-600">
+                              {selectedTheme.backgroundColor || "#f4f6f3"}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Metin / Başlık Rengi */}
+                        <div>
+                          <label className="block text-[11px] font-bold text-zinc-700 mb-1">
+                            Yazı & Başlık
+                          </label>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="color"
+                              value={selectedTheme.textColor || "#202a21"}
+                              onChange={(e) =>
+                                setSelectedTheme((prev) => ({
+                                  ...prev,
+                                  textColor: e.target.value,
+                                }))
+                              }
+                              className="h-8 w-8 rounded-lg border border-zinc-300 cursor-pointer bg-transparent"
+                            />
+                            <span className="text-[10px] font-mono text-zinc-600">
+                              {selectedTheme.textColor || "#202a21"}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => bgInputRef.current?.click()}
-                      className="px-4 py-2.5 rounded-xl bg-white border border-zinc-300 hover:bg-zinc-100 text-xs font-bold text-zinc-800 transition-all cursor-pointer shrink-0 flex items-center justify-center gap-1.5 shadow-xs"
-                    >
-                      <Camera className="h-3.5 w-3.5" />
-                      <span>Resim Seç / Yükle</span>
-                    </button>
-                  </div>
+                    {/* 3. GOOGLE FONTS KATALOĞU VE ÖZEL FONT GİRİŞİ */}
+                    <div className="space-y-2.5 pt-2 border-t border-zinc-100">
+                      <label className="text-xs font-bold uppercase tracking-wider text-zinc-800 flex items-center gap-2">
+                        <Type className="h-4 w-4 text-indigo-600" />
+                        <span>Google Fonts Kataloğu & Özel Font Girişi</span>
+                      </label>
 
-                  {/* Arka Plan Bulanıklığı (Blur) Slider */}
-                  <div className="flex items-center justify-between gap-3 px-1 pt-1 text-xs">
-                    <div className="flex items-center gap-1.5 text-zinc-600">
-                      <Sliders className="h-3.5 w-3.5" />
-                      <span className="text-[11px] font-semibold">Arka Plan Bulanıklık Seviyesi:</span>
+                      <div className="space-y-2">
+                        <select
+                          value={selectedTheme.fontFamily || "Playfair Display"}
+                          onChange={(e) => {
+                            const newFont = e.target.value;
+                            loadGoogleFontDynamic(newFont);
+                            setSelectedTheme((prev) => ({ ...prev, fontFamily: newFont }));
+                          }}
+                          className="w-full rounded-xl border border-zinc-200 px-3.5 py-2.5 text-xs text-zinc-900 bg-white focus:outline-none focus:border-zinc-900 cursor-pointer"
+                        >
+                          {POPULAR_GOOGLE_FONTS.map((f) => (
+                            <option key={f.name} value={f.name}>
+                              {f.name} ({f.category})
+                            </option>
+                          ))}
+                        </select>
+
+                        {/* Özel Font Yazma Alanı */}
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            placeholder="Veya Google Fonts'tan dilediğiniz font adını yazın..."
+                            value={customFontInput}
+                            onChange={(e) => setCustomFontInput(e.target.value)}
+                            className="flex-1 rounded-xl border border-zinc-200 px-3 py-2 text-xs text-zinc-900 placeholder-zinc-400 focus:outline-none focus:border-zinc-900"
+                          />
+                          <button
+                            type="button"
+                            onClick={handleCustomFontSubmit}
+                            className="px-3.5 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-semibold shrink-0 cursor-pointer"
+                          >
+                            Uygula
+                          </button>
+                        </div>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="range"
-                        min="0"
-                        max="16"
-                        step="1"
-                        value={selectedTheme.backgroundBlur ?? 6}
-                        onChange={(e) =>
-                          setSelectedTheme({
-                            ...selectedTheme,
-                            backgroundBlur: parseInt(e.target.value, 10),
-                          })
-                        }
-                        className="w-28 sm:w-36 accent-zinc-900 cursor-pointer"
-                      />
-                      <span className="text-[11px] font-mono font-bold text-zinc-700 w-7 text-right">
-                        {selectedTheme.backgroundBlur ?? 6}px
-                      </span>
+
+                    {/* 4. ARKA PLAN VE BULANIKLIK */}
+                    <div className="space-y-2.5 pt-2 border-t border-zinc-100">
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-bold uppercase tracking-wider text-zinc-700 flex items-center gap-1.5">
+                          <ImageIcon className="h-3.5 w-3.5 text-zinc-500" />
+                          <span>
+                            {verifiedPackage.id === "wedding"
+                              ? "Düğün & Romantik Hazır Arka Planlar"
+                              : verifiedPackage.id === "newyear"
+                              ? "Yılbaşı & Parti Hazır Arka Planları"
+                              : verifiedPackage.id === "corporate"
+                              ? "Kurumsal Arka Plan Seçenekleri"
+                              : "VIP Hazır Arka Plan Seçenekleri"}
+                          </span>
+                        </label>
+                        <span className="text-[10px] text-zinc-400">1 Tıkla Seçin</span>
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        {(PACKAGE_CURATED_BACKGROUNDS[verifiedPackage.id as PackageType] || PACKAGE_CURATED_BACKGROUNDS.wedding).map((bg) => {
+                          const isSelected = (!bg.url && !selectedTheme.backgroundImageUrl) || (Boolean(bg.url) && selectedTheme.backgroundImageUrl === bg.url);
+                          return (
+                            <button
+                              key={bg.id}
+                              type="button"
+                              onClick={() => {
+                                if (!bg.url) {
+                                  setSelectedTheme((prev) => ({
+                                    ...prev,
+                                    backgroundType: "color",
+                                    backgroundImageUrl: "",
+                                    backgroundColor: "#ffffff",
+                                  }));
+                                } else {
+                                  setSelectedTheme((prev) => ({
+                                    ...prev,
+                                    backgroundType: "image",
+                                    backgroundImageUrl: bg.url,
+                                  }));
+                                }
+                              }}
+                              className={`group relative rounded-xl overflow-hidden border-2 transition-all cursor-pointer aspect-video sm:aspect-square flex flex-col justify-end text-left ${
+                                isSelected
+                                  ? "border-zinc-900 ring-2 ring-zinc-900/20 shadow-md scale-[1.02]"
+                                  : "border-zinc-200 hover:border-zinc-400 opacity-80 hover:opacity-100"
+                              }`}
+                            >
+                              {bg.url ? (
+                                /* eslint-disable-next-line @next/next/no-img-element */
+                                <img
+                                  src={bg.thumb || bg.url}
+                                  alt={bg.name}
+                                  className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                />
+                              ) : (
+                                <div className="absolute inset-0 bg-white border border-zinc-200 flex flex-col items-center justify-center p-2 text-center">
+                                  <span className="text-xs font-bold text-zinc-900">Net Beyaz</span>
+                                  <span className="text-[9px] text-zinc-400">Sade Zemin</span>
+                                </div>
+                              )}
+                              <div className="relative z-10 p-1.5 bg-gradient-to-t from-black/80 via-black/40 to-transparent w-full">
+                                <span className="text-[10px] font-semibold text-white block truncate leading-tight drop-shadow-sm">
+                                  {bg.name}
+                                </span>
+                              </div>
+                              {isSelected && (
+                                <div className="absolute top-1.5 right-1.5 h-4 w-4 rounded-full bg-zinc-900 text-white flex items-center justify-center shadow">
+                                  <Check className="h-2.5 w-2.5" />
+                                </div>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {/* Kendi Resmini Yükleme */}
+                      <div className="pt-2">
+                        <input
+                          ref={bgInputRef}
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={handleCustomBgFileChange}
+                        />
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-zinc-50 border border-zinc-200">
+                          <div className="space-y-0.5">
+                            <span className="text-xs font-bold text-zinc-900 flex items-center gap-1.5">
+                              <Upload className="h-3.5 w-3.5 text-zinc-700" />
+                              <span>Kendi Özel Arka Plan Resminizi Yükleyin</span>
+                            </span>
+                            <p className="text-[11px] text-zinc-500">
+                              Cihazınızdan davetiye veya dilediğiniz özel bir görseli yükleyebilirsiniz.
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => bgInputRef.current?.click()}
+                            className="px-4 py-2.5 rounded-xl bg-white border border-zinc-300 hover:bg-zinc-100 text-xs font-bold text-zinc-800 transition-all cursor-pointer shrink-0 flex items-center justify-center gap-1.5 shadow-xs"
+                          >
+                            <Camera className="h-3.5 w-3.5" />
+                            <span>Resim Seç / Yükle</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Bulanıklık Slider */}
+                      <div className="flex items-center justify-between gap-3 px-1 pt-1 text-xs">
+                        <div className="flex items-center gap-1.5 text-zinc-600">
+                          <Sliders className="h-3.5 w-3.5" />
+                          <span className="text-[11px] font-semibold">Arka Plan Bulanıklık Seviyesi:</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="range"
+                            min="0"
+                            max="20"
+                            step="1"
+                            value={selectedTheme.backgroundBlur ?? 6}
+                            onChange={(e) =>
+                              setSelectedTheme((prev) => ({
+                                ...prev,
+                                backgroundBlur: parseInt(e.target.value, 10),
+                              }))
+                            }
+                            className="w-28 sm:w-36 accent-zinc-900 cursor-pointer"
+                          />
+                          <span className="text-[11px] font-mono font-bold text-zinc-700 w-7 text-right">
+                            {selectedTheme.backgroundBlur ?? 6}px
+                          </span>
+                        </div>
+                      </div>
                     </div>
                   </div>
-                </div>
-
-                {/* 4. YAZI TİPİ (GOOGLE FONTS) */}
-                <div className="space-y-1.5 pt-2 border-t border-zinc-100">
-                  <label className="text-xs font-bold uppercase tracking-wider text-zinc-700 flex items-center gap-1.5">
-                    <Type className="h-3.5 w-3.5 text-zinc-500" />
-                    <span>Yazı Tipi (Google Fonts)</span>
-                  </label>
-                  <select
-                    value={selectedTheme.fontFamily || "Playfair Display"}
-                    onChange={(e) => {
-                      const newFont = e.target.value;
-                      loadGoogleFontDynamic(newFont);
-                      setSelectedTheme({ ...selectedTheme, fontFamily: newFont });
-                    }}
-                    className="w-full rounded-xl border border-zinc-200 px-3 py-2 text-xs text-zinc-900 focus:outline-none focus:border-zinc-900 bg-white cursor-pointer"
-                  >
-                    {[
-                      "Playfair Display",
-                      "Great Vibes",
-                      "Cormorant Garamond",
-                      "Dancing Script",
-                      "Outfit",
-                      "Montserrat",
-                      "Cinzel",
-                      "Lora",
-                      "Caveat",
-                      "Alex Brush",
-                      "Bodoni Moda",
-                      "Parisienne",
-                      "Plus Jakarta Sans",
-                    ].map((font) => (
-                      <option key={font} value={font}>
-                        {font}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                )}
 
                 {/* Navigasyon Butonları */}
                 <div className="flex items-center justify-between pt-2 border-t border-zinc-100">
