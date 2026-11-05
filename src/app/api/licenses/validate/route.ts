@@ -1,10 +1,30 @@
 import { NextResponse } from "next/server";
 import { getLicenseByKeySqlite, createLicenseSqlite } from "@/utils/db/sqlite";
 import { createServerSupabaseClient, isSupabaseConfiguredServer } from "@/utils/supabase/server";
-import { getPackageConfig } from "@/utils/packages";
-import { PackageType } from "@/types";
+import { getPackageConfig, DEMO_LICENSES, buildCompoundPackageId } from "@/utils/packages";
+import { PackageType, EventCategory, PackageTier } from "@/types";
 
 const useSqlite = process.env.USE_SQLITE === "true";
+
+function inferPackageFromKey(cleanKey: string): PackageType {
+  const demo = DEMO_LICENSES.find((d) => d.key === cleanKey);
+  if (demo) return demo.package;
+
+  const isStarter = cleanKey.includes("START") || cleanKey.includes("50");
+  const isPlus = cleanKey.includes("PLUS") || cleanKey.includes("250");
+  const isPro = cleanKey.includes("PRO") || cleanKey.includes("VIP");
+
+  const tier: PackageTier = isPro ? "pro" : isPlus ? "plus" : isStarter ? "starter" : "starter";
+
+  let cat: EventCategory = "wedding";
+  if (cleanKey.startsWith("NY")) cat = "newyear";
+  else if (cleanKey.startsWith("PARTY") || cleanKey.startsWith("BIRTHDAY")) cat = "party";
+  else if (cleanKey.startsWith("CORP")) cat = "corporate";
+  else if (cleanKey.startsWith("MEGA")) return "mega_bundle";
+  else if (cleanKey.startsWith("WED")) cat = "wedding";
+
+  return buildCompoundPackageId(cat, tier);
+}
 
 export async function POST(request: Request) {
   try {
@@ -26,12 +46,7 @@ export async function POST(request: Request) {
 
       // Veritabanında yoksa test kolaylığı için anında oluştur
       if (!license) {
-        let pkg: PackageType = "wedding";
-        if (cleanKey.startsWith("START")) pkg = "starter";
-        else if (cleanKey.startsWith("NY")) pkg = "newyear";
-        else if (cleanKey.startsWith("CORP")) pkg = "corporate";
-        else if (cleanKey.startsWith("MEGA")) pkg = "mega_bundle";
-
+        const pkg = inferPackageFromKey(cleanKey);
         license = createLicenseSqlite(cleanKey, pkg);
       }
 
@@ -77,11 +92,7 @@ export async function POST(request: Request) {
 
     // Veritabanında yoksa test aşaması için anında Supabase'e ekle ve geçerli say!
     if (!license) {
-      let pkg: PackageType = "wedding";
-      if (cleanKey.startsWith("START")) pkg = "starter";
-      else if (cleanKey.startsWith("NY")) pkg = "newyear";
-      else if (cleanKey.startsWith("CORP")) pkg = "corporate";
-      else if (cleanKey.startsWith("MEGA")) pkg = "mega_bundle";
+      const pkg = inferPackageFromKey(cleanKey);
 
       const { data: created, error: createErr } = await supabase
         .from("licenses")

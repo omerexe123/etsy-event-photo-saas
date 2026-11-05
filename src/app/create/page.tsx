@@ -4,8 +4,16 @@ import { useState, useEffect, useRef } from "react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { slugify, cleanSimpleSlug } from "@/utils/slugify";
-import { PackageConfig, DEMO_LICENSES } from "@/utils/packages";
-import { ThemeSettings, PackageType } from "@/types";
+import {
+  PackageConfig,
+  DEMO_LICENSES,
+  EVENT_CATEGORIES,
+  PACKAGE_TIERS,
+  isStarterTier,
+  getEventCategory,
+  getPackageTier,
+} from "@/utils/packages";
+import { ThemeSettings, PackageType, EventCategory, PackageTier } from "@/types";
 import {
   PACKAGE_DEFAULT_THEMES,
   PACKAGE_CURATED_BACKGROUNDS,
@@ -13,6 +21,8 @@ import {
   POPULAR_GOOGLE_FONTS,
   EVENT_TEMPLATES,
   EventTemplate,
+  getDefaultThemeForPackage,
+  getCuratedBackgroundsForPackage,
 } from "@/utils/themePresets";
 import { QRCodeSVG } from "qrcode.react";
 import confetti from "canvas-confetti";
@@ -51,6 +61,8 @@ export default function CreateEventPage() {
   // ADIM 1: Etsy Sipariş Doğrulama & Lisans Alma State'leri
   const [buyerName, setBuyerName] = useState("");
   const [orderNumber, setOrderNumber] = useState("");
+  const [selectedEventCategory, setSelectedEventCategory] = useState<EventCategory>("wedding");
+  const [selectedPackageTier, setSelectedPackageTier] = useState<PackageTier>("starter");
   const [isLookingUpOrder, setIsLookingUpOrder] = useState(false);
   const [retrievedLicenseKey, setRetrievedLicenseKey] = useState<string | null>(null);
   const [hasCopiedRetrievedKey, setHasCopiedRetrievedKey] = useState(false);
@@ -179,6 +191,8 @@ export default function CreateEventPage() {
         body: JSON.stringify({
           order_id: orderNumber.trim(),
           buyer_name: buyerName.trim(),
+          event_category: selectedEventCategory,
+          package_tier: selectedPackageTier,
         }),
       });
 
@@ -256,21 +270,22 @@ export default function CreateEventPage() {
       setLicenseKey(data.license.license_key);
 
       // Pakete uygun varsayılan temayı yükle
-      const defaultTheme = PACKAGE_DEFAULT_THEMES[data.package.id as PackageType] || PACKAGE_DEFAULT_THEMES.wedding;
+      const defaultTheme = getDefaultThemeForPackage(data.package.id);
       setSelectedTheme(defaultTheme);
       if (defaultTheme.fontFamily) {
         loadGoogleFontDynamic(defaultTheme.fontFamily);
       }
 
-      // Pakete göre örnek başlık önerisi
+      // Pakete ve etkinlik kategorisine göre örnek başlık önerisi
+      const cat = getEventCategory(data.package.id);
       if (!title) {
-        if (data.package.id === "wedding") {
+        if (cat === "wedding") {
           setTitle("Leyla & Can Düğünü");
-        } else if (data.package.id === "newyear") {
+        } else if (cat === "newyear") {
           setTitle("2026 Yılbaşı Partisi");
-        } else if (data.package.id === "starter") {
+        } else if (cat === "party") {
           setTitle("Doğum Günü Kutlaması");
-        } else if (data.package.id === "corporate") {
+        } else if (cat === "corporate") {
           setTitle("2026 Şirket Yıllık Zirvesi");
         } else {
           setTitle("Büyük Kutlama Albümü");
@@ -561,6 +576,43 @@ export default function CreateEventPage() {
                         onChange={(e) => setOrderNumber(e.target.value)}
                         className="w-full rounded-2xl border border-zinc-200 px-4 py-3 text-sm font-mono text-zinc-900 focus:outline-none focus:border-zinc-900"
                       />
+                    </div>
+                  </div>
+
+                  {/* ÇİFT BÖLME: SATIN ALINAN ETKİNLİK TÜRÜ & PAKET SEVİYESİ */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-2xl bg-zinc-50 border border-zinc-200">
+                    <div>
+                      <label className="block text-[11px] font-bold text-zinc-700 mb-1">
+                        Satın Aldığınız Etsy Ürünü (Etkinlik)
+                      </label>
+                      <select
+                        value={selectedEventCategory}
+                        onChange={(e) => setSelectedEventCategory(e.target.value as EventCategory)}
+                        className="w-full rounded-xl border border-zinc-200 px-3 py-2 text-xs font-semibold text-zinc-900 bg-white focus:outline-none focus:border-zinc-900 cursor-pointer"
+                      >
+                        {EVENT_CATEGORIES.map((cat) => (
+                          <option key={cat.id} value={cat.id}>
+                            {cat.icon} {cat.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-bold text-zinc-700 mb-1">
+                        Seçtiğiniz Varyasyon (Paket Seviyesi)
+                      </label>
+                      <select
+                        value={selectedPackageTier}
+                        onChange={(e) => setSelectedPackageTier(e.target.value as PackageTier)}
+                        className="w-full rounded-xl border border-zinc-200 px-3 py-2 text-xs font-semibold text-zinc-900 bg-white focus:outline-none focus:border-zinc-900 cursor-pointer"
+                      >
+                        {PACKAGE_TIERS.map((tier) => (
+                          <option key={tier.id} value={tier.id}>
+                            {tier.name} — {tier.photoLimitText}
+                          </option>
+                        ))}
+                      </select>
                     </div>
                   </div>
 
@@ -881,7 +933,7 @@ export default function CreateEventPage() {
                 </div>
 
                 {/* KONTROLLER: STARTER PAKETİ İÇİN KISITLI, DİĞER TÜM PAKETLER İÇİN TAM ERİŞİM */}
-                {verifiedPackage.id === "starter" ? (
+                {isStarterTier(verifiedPackage.id) ? (
                   /* ================= STARTER PAKETİ: KISITLI TASARIM ================= */
                   <div className="space-y-4">
                     {/* Sabit Tema Uyarı ve Bilgilendirme Kartı */}
@@ -889,14 +941,14 @@ export default function CreateEventPage() {
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
                           <Lock className="h-4 w-4 text-amber-700" />
-                          <span>Başlangıç Paketi (Starter) - Kısıtlı Tasarım</span>
+                          <span>{verifiedPackage.categoryName || "Etkinlik"} — {verifiedPackage.tierName || "Başlangıç (50 Foto)"}</span>
                         </span>
                         <span className="text-[10px] font-bold text-amber-800 bg-amber-100/90 px-2.5 py-0.5 rounded-md border border-amber-200">
-                          Sabit Konsept
+                          Kısıtlı Tema Modu
                         </span>
                       </div>
                       <p className="text-xs text-amber-800 leading-relaxed">
-                        Başlangıç paketinde renk paleti, hazır şablonlar ve yazı tipleri konsept gereği sabittir. Etkinlik temanız <strong>Sıcak Pastel Şeftali & Vanilya</strong> olarak yapılandırılmıştır. Tüm temaya müdahale etmek, dilediğiniz şablonu, özel renkleri ve Google Fonts yazı tiplerini seçmek için <strong>Düğün, Yılbaşı veya Kurumsal</strong> paket gereklidir.
+                        Başlangıç paketinde renk paleti, hazır şablonlar ve yazı tipleri konsept gereği sabittir. Etkinlik temanız paketinize özel hazır pastel konseptiyle sabitlenmiştir. Dilediğiniz şablonu, özel renkleri ve Google Fonts yazı tiplerini serbestçe seçmek için <strong>Standart (250 Foto) veya VIP (Sınırsız)</strong> pakete geçiş yapabilirsiniz.
                       </p>
                       <div className="flex items-center gap-2 pt-1">
                         <div className="flex items-center gap-1.5 p-1.5 rounded-xl bg-white border border-amber-200 shadow-2xs">
@@ -905,7 +957,7 @@ export default function CreateEventPage() {
                           <span className="h-4 w-4 rounded-md border border-black/10" style={{ backgroundColor: selectedTheme.tertiaryColor }} title="Detay Rengi" />
                           <span className="h-4 w-4 rounded-md border border-black/10" style={{ backgroundColor: selectedTheme.backgroundColor }} title="Zemin Rengi" />
                         </div>
-                        <span className="text-[11px] font-medium text-amber-900">Sabit Pastel Konsepti</span>
+                        <span className="text-[11px] font-medium text-amber-900">Sabit Konsept Renkleri</span>
                       </div>
                     </div>
 
@@ -924,13 +976,13 @@ export default function CreateEventPage() {
                       <div className="flex items-center justify-between">
                         <label className="text-xs font-bold uppercase tracking-wider text-zinc-700 flex items-center gap-1.5">
                           <ImageIcon className="h-3.5 w-3.5 text-zinc-500" />
-                          <span>Başlangıç Paketi Hazır Arka Planları</span>
+                          <span>{verifiedPackage.categoryName || "Etkinlik"} Hazır Arka Planları</span>
                         </label>
                         <span className="text-[10px] text-zinc-400">1 Tıkla Seçin</span>
                       </div>
 
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                        {(PACKAGE_CURATED_BACKGROUNDS.starter || PACKAGE_CURATED_BACKGROUNDS.wedding).map((bg) => {
+                        {getCuratedBackgroundsForPackage(verifiedPackage.id).map((bg) => {
                           const isSelected = (!bg.url && !selectedTheme.backgroundImageUrl) || (Boolean(bg.url) && selectedTheme.backgroundImageUrl === bg.url);
                           return (
                             <button
@@ -1337,7 +1389,7 @@ export default function CreateEventPage() {
                       </div>
 
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                        {(PACKAGE_CURATED_BACKGROUNDS[verifiedPackage.id as PackageType] || PACKAGE_CURATED_BACKGROUNDS.wedding).map((bg) => {
+                        {getCuratedBackgroundsForPackage(verifiedPackage.id).map((bg) => {
                           const isSelected = (!bg.url && !selectedTheme.backgroundImageUrl) || (Boolean(bg.url) && selectedTheme.backgroundImageUrl === bg.url);
                           return (
                             <button
@@ -1540,20 +1592,20 @@ export default function CreateEventPage() {
                               border: `1px solid ${selectedTheme.secondaryColor ? `${selectedTheme.secondaryColor}60` : "rgba(0,0,0,0.12)"}`,
                             }}
                           >
-                            {verifiedPackage.id === "corporate" ? eventDate : `📅 ${eventDate}`}
+                            {getEventCategory(verifiedPackage.id) === "corporate" ? eventDate : `📅 ${eventDate}`}
                           </span>
                         </div>
                       )}
 
                       {/* Başlık */}
                       <h4
-                        className={`text-xl leading-tight px-1 ${verifiedPackage.id === "corporate" ? "font-extrabold tracking-tight text-zinc-950" : "font-bold tracking-tight"}`}
+                        className={`text-xl leading-tight px-1 ${getEventCategory(verifiedPackage.id) === "corporate" ? "font-extrabold tracking-tight text-zinc-950" : "font-bold tracking-tight"}`}
                         style={{
                           color: selectedTheme.textColor,
-                          fontFamily: selectedTheme.fontFamily || (verifiedPackage.id === "corporate" ? "Inter, sans-serif" : "inherit"),
+                          fontFamily: selectedTheme.fontFamily || (getEventCategory(verifiedPackage.id) === "corporate" ? "Inter, sans-serif" : "inherit"),
                         }}
                       >
-                        {title || (verifiedPackage.id === "corporate" ? "Kurumsal Etkinlik Albümü" : "Albümünüze Hoş Geldiniz")}
+                        {title || (getEventCategory(verifiedPackage.id) === "corporate" ? "Kurumsal Etkinlik Albümü" : "Albümünüze Hoş Geldiniz")}
                       </h4>
 
                       {/* Karşılama Mesajı */}
@@ -1561,7 +1613,7 @@ export default function CreateEventPage() {
                         className="text-[10px] leading-relaxed opacity-85 px-1"
                         style={{ color: selectedTheme.textColor }}
                       >
-                        {selectedTheme.welcomeMessage || (verifiedPackage.id === "corporate" ? "Etkinlik fotoğraflarınızı doğrudan albüme yükleyin." : "Bu özel günden yakaladığınız en tatlı anları bizimle paylaşın.")}
+                        {selectedTheme.welcomeMessage || (getEventCategory(verifiedPackage.id) === "corporate" ? "Etkinlik fotoğraflarınızı doğrudan albüme yükleyin." : "Bu özel günden yakaladığınız en tatlı anları bizimle paylaşın.")}
                       </p>
 
                       {/* Ekstra Not Kutusu */}
@@ -1574,7 +1626,7 @@ export default function CreateEventPage() {
                             border: `1px dashed ${selectedTheme.tertiaryColor ? `${selectedTheme.tertiaryColor}70` : "rgba(0,0,0,0.15)"}`,
                           }}
                         >
-                          {verifiedPackage.id === "corporate" ? extraNote : `💬 ${extraNote}`}
+                          {getEventCategory(verifiedPackage.id) === "corporate" ? extraNote : `💬 ${extraNote}`}
                         </div>
                       )}
 
@@ -1587,7 +1639,7 @@ export default function CreateEventPage() {
                             color: selectedTheme.buttonTextColor || "#ffffff",
                           }}
                         >
-                          <span>{verifiedPackage.id === "corporate" ? "Fotoğraf Yükle" : "📷 Fotoğraf Çek / Yükle"}</span>
+                          <span>{getEventCategory(verifiedPackage.id) === "corporate" ? "Fotoğraf Yükle" : "📷 Fotoğraf Çek / Yükle"}</span>
                         </div>
                       </div>
 
@@ -1597,7 +1649,7 @@ export default function CreateEventPage() {
                           Canlı Galeri
                         </div>
                         <div className="grid grid-cols-3 gap-1 opacity-90">
-                          {verifiedPackage.id === "corporate" ? (
+                          {getEventCategory(verifiedPackage.id) === "corporate" ? (
                             <>
                               <div className="aspect-square rounded-lg bg-zinc-100 border border-zinc-200 flex items-center justify-center text-[10px] font-mono text-zinc-500 font-semibold">
                                 01

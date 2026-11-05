@@ -4,7 +4,13 @@ import {
   createLicenseSqlite,
 } from "@/utils/db/sqlite";
 import { createServerSupabaseClient, isSupabaseConfiguredServer } from "@/utils/supabase/server";
-import { getPackageConfig } from "@/utils/packages";
+import {
+  getPackageConfig,
+  buildCompoundPackageId,
+  getEventCategory,
+  getPackageTier,
+} from "@/utils/packages";
+import { PackageType, EventCategory, PackageTier } from "@/types";
 
 const useSqlite = process.env.USE_SQLITE === "true";
 
@@ -30,14 +36,35 @@ export async function POST(req: NextRequest) {
     // Sipariş numarasından temiz kod oluştur
     const digitsOnly = order_id.replace(/\D/g, "") || "123456";
     const shortCode = digitsOnly.length >= 6 ? digitsOnly.slice(-6) : digitsOnly.padStart(6, "0");
-    const generatedKey = `WED-${shortCode}-2026`;
+
+    // İki boyutlu paket tespiti (Etkinlik Türü x Paket Seviyesi)
+    const eventCategory: EventCategory = body.event_category || (body.package_type ? getEventCategory(body.package_type) : "wedding");
+    const packageTier: PackageTier = body.package_tier || (body.package_type ? getPackageTier(body.package_type) : "starter");
+    const targetPackageType: PackageType = body.package_type || buildCompoundPackageId(eventCategory, packageTier);
+
+    const prefixMap: Record<string, string> = {
+      wedding: "WED",
+      newyear: "NY",
+      party: "PARTY",
+      corporate: "CORP",
+      mega_bundle: "MEGA",
+    };
+    const tierMap: Record<string, string> = {
+      starter: "START",
+      plus: "PLUS",
+      pro: "PRO",
+    };
+
+    const prefix = prefixMap[eventCategory] || "WED";
+    const tierCode = tierMap[packageTier] || "START";
+    const generatedKey = `${prefix}-${tierCode}-${shortCode}-2026`;
 
     // 1. SQLITE MODU
     if (useSqlite) {
       let license = getLicenseByKeySqlite(generatedKey);
 
       if (!license) {
-        license = createLicenseSqlite(generatedKey, "wedding");
+        license = createLicenseSqlite(generatedKey, targetPackageType);
       }
 
       if (license.is_used) {
@@ -115,7 +142,7 @@ export async function POST(req: NextRequest) {
       .from("licenses")
       .insert({
         license_key: generatedKey,
-        package_type: "wedding",
+        package_type: targetPackageType,
         is_used: false,
       })
       .select()

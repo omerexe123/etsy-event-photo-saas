@@ -37,12 +37,24 @@ export async function POST(request: Request) {
     }
 
     const supabase = createServerSupabaseClient();
-    const prefixMap: Record<PackageType, string> = {
+    const prefixMap: Record<string, string> = {
       starter: "START",
       newyear: "NY",
       wedding: "WED",
       corporate: "CORP",
       mega_bundle: "MEGA",
+      wedding_starter: "WED-START",
+      wedding_plus: "WED-PLUS",
+      wedding_pro: "WED-PRO",
+      newyear_starter: "NY-START",
+      newyear_plus: "NY-PLUS",
+      newyear_pro: "NY-PRO",
+      party_starter: "PARTY-START",
+      party_plus: "PARTY-PLUS",
+      party_pro: "PARTY-PRO",
+      corporate_starter: "CORP-START",
+      corporate_plus: "CORP-PLUS",
+      corporate_pro: "CORP-PRO",
     };
 
     const prefix = prefixMap[packageType] || "ETSY";

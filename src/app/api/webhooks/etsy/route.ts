@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getLicenseByKeySqlite, upsertLicenseFromEtsySqlite } from "@/utils/db/sqlite";
 import { createServerSupabaseClient, isSupabaseConfiguredServer } from "@/utils/supabase/server";
-import { PackageType } from "@/types";
+import { PackageType, EventCategory, PackageTier } from "@/types";
+import { buildCompoundPackageId } from "@/utils/packages";
 
 const useSqlite = process.env.USE_SQLITE === "true";
 
@@ -35,24 +36,35 @@ export async function POST(request: Request) {
 
     const orderId = String(orderIdRaw).trim().toUpperCase();
 
-    // Paket türü eşleme (Listing title veya doğrudan package_type üzerinden)
-    let packageType: PackageType = "wedding"; // Varsayılan en popüler paket
+    // 1. Paket ve Etkinlik Türü Çift Boyutlu Eşleme
     const explicitPkg = body.package_type || body.package || body.pkg;
     const listingTitle = (body.listing_title || body.title || "").toLowerCase();
+    const variationTitle = (body.variation_title || body.variation || body.tier || "").toLowerCase();
 
-    if (explicitPkg && ["starter", "newyear", "wedding", "corporate", "mega_bundle"].includes(explicitPkg)) {
-      packageType = explicitPkg as PackageType;
-    } else if (listingTitle.includes("starter") || listingTitle.includes("50 foto") || listingTitle.includes("başlangıç")) {
-      packageType = "starter";
-    } else if (listingTitle.includes("yılbaşı") || listingTitle.includes("new year") || listingTitle.includes("parti")) {
-      packageType = "newyear";
-    } else if (listingTitle.includes("corporate") || listingTitle.includes("kurumsal") || listingTitle.includes("gala")) {
-      packageType = "corporate";
-    } else if (listingTitle.includes("mega") || listingTitle.includes("bundle") || listingTitle.includes("vip")) {
-      packageType = "mega_bundle";
-    } else if (listingTitle.includes("wedding") || listingTitle.includes("düğün") || listingTitle.includes("nişan")) {
-      packageType = "wedding";
+    let category: EventCategory = "wedding";
+    if (listingTitle.includes("yılbaşı") || listingTitle.includes("new year")) {
+      category = "newyear";
+    } else if (listingTitle.includes("doğum günü") || listingTitle.includes("birthday") || listingTitle.includes("parti") || listingTitle.includes("party")) {
+      category = "party";
+    } else if (listingTitle.includes("kurumsal") || listingTitle.includes("corporate") || listingTitle.includes("zirve")) {
+      category = "corporate";
+    } else if (listingTitle.includes("mega") || listingTitle.includes("bundle")) {
+      category = "mega_bundle";
+    } else {
+      category = "wedding";
     }
+
+    let tier: PackageTier = "starter"; // Etsy'deki taban başlangıç varyasyonu
+    const combinedText = `${listingTitle} ${variationTitle}`;
+    if (combinedText.includes("pro") || combinedText.includes("vip") || combinedText.includes("sınırsız") || combinedText.includes("unlimited")) {
+      tier = "pro";
+    } else if (combinedText.includes("plus") || combinedText.includes("standart") || combinedText.includes("250")) {
+      tier = "plus";
+    } else if (combinedText.includes("starter") || combinedText.includes("başlangıç") || combinedText.includes("50")) {
+      tier = "starter";
+    }
+
+    let packageType: PackageType = explicitPkg || buildCompoundPackageId(category, tier);
 
     // 2. SQLITE MODU
     if (useSqlite) {

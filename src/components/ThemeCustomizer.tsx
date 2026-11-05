@@ -8,8 +8,9 @@ import {
   EventTemplate,
   loadGoogleFontDynamic,
   PACKAGE_CURATED_BACKGROUNDS,
+  getCuratedBackgroundsForPackage,
 } from "@/utils/themePresets";
-import { getPackageConfig } from "@/utils/packages";
+import { getPackageConfig, isStarterTier, getEventCategory } from "@/utils/packages";
 import {
   Save,
   RefreshCw,
@@ -188,7 +189,9 @@ export default function ThemeCustomizer({
     }
   };
 
-  const isStarter = packageType === "starter";
+  const isStarter = isStarterTier(packageType);
+  const pkgConfig = getPackageConfig(packageType);
+  const eventCategory = getEventCategory(packageType);
 
   const availableCategories = [
     "Tümü",
@@ -661,7 +664,7 @@ export default function ThemeCustomizer({
                   <span className="text-[10px] text-zinc-400">1 Tıkla Seçin</span>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {(PACKAGE_CURATED_BACKGROUNDS[packageType || "wedding"] || PACKAGE_CURATED_BACKGROUNDS.wedding).map((bg) => {
+                  {getCuratedBackgroundsForPackage(packageType).map((bg) => {
                     const isSelected = (!bg.url && !theme.backgroundImageUrl) || (Boolean(bg.url) && theme.backgroundImageUrl === bg.url);
                     return (
                       <button

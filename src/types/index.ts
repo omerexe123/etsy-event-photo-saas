@@ -1,4 +1,23 @@
-export type PackageType = "starter" | "newyear" | "wedding" | "corporate" | "mega_bundle";
+export type EventCategory = "wedding" | "newyear" | "party" | "corporate" | "mega_bundle";
+export type PackageTier = "starter" | "plus" | "pro";
+
+export type CompoundPackageType =
+  | "wedding_starter"
+  | "wedding_plus"
+  | "wedding_pro"
+  | "newyear_starter"
+  | "newyear_plus"
+  | "newyear_pro"
+  | "party_starter"
+  | "party_plus"
+  | "party_pro"
+  | "corporate_starter"
+  | "corporate_plus"
+  | "corporate_pro";
+
+export type LegacyPackageType = "starter" | "newyear" | "wedding" | "corporate" | "mega_bundle";
+
+export type PackageType = LegacyPackageType | CompoundPackageType;
 
 export interface LicenseItem {
   id: string;

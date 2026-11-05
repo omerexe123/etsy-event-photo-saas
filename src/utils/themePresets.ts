@@ -67,7 +67,7 @@ export interface CuratedBackground {
   thumb: string;
 }
 
-export const PACKAGE_CURATED_BACKGROUNDS: Record<PackageType, CuratedBackground[]> = {
+export const PACKAGE_CURATED_BACKGROUNDS: Record<string, CuratedBackground[]> = {
   starter: [
     {
       id: "starter-balloons",
@@ -200,7 +200,7 @@ export const PACKAGE_CURATED_BACKGROUNDS: Record<PackageType, CuratedBackground[
   ],
 };
 
-export const PACKAGE_DEFAULT_THEMES: Record<PackageType, ThemeSettings> = {
+export const PACKAGE_DEFAULT_THEMES: Record<string, ThemeSettings> = {
   // 1. STARTER (5$) - Sıcak Pastel Şeftali & Krem Vanilya
   starter: {
     primaryColor: "#c86d51", // Muted Pastel Terracotta
@@ -321,11 +321,29 @@ export const PACKAGE_DEFAULT_THEMES: Record<PackageType, ThemeSettings> = {
   },
 };
 
-export function getDefaultThemeForPackage(type: PackageType | undefined | null): ThemeSettings {
-  if (!type || !PACKAGE_DEFAULT_THEMES[type]) {
+export function getDefaultThemeForPackage(type: PackageType | string | undefined | null): ThemeSettings {
+  if (!type) {
     return PACKAGE_DEFAULT_THEMES.wedding;
   }
-  return PACKAGE_DEFAULT_THEMES[type];
+  if (PACKAGE_DEFAULT_THEMES[type]) {
+    return PACKAGE_DEFAULT_THEMES[type];
+  }
+  if (type.startsWith("wedding")) return PACKAGE_DEFAULT_THEMES.wedding;
+  if (type.startsWith("newyear")) return PACKAGE_DEFAULT_THEMES.newyear;
+  if (type.startsWith("party") || type.startsWith("birthday") || type === "starter") return PACKAGE_DEFAULT_THEMES.starter;
+  if (type.startsWith("corporate")) return PACKAGE_DEFAULT_THEMES.corporate;
+  if (type.startsWith("mega")) return PACKAGE_DEFAULT_THEMES.mega_bundle;
+  return PACKAGE_DEFAULT_THEMES.wedding;
+}
+
+export function getCuratedBackgroundsForPackage(type: PackageType | string | undefined | null): CuratedBackground[] {
+  if (!type) return PACKAGE_CURATED_BACKGROUNDS.wedding;
+  if (type.startsWith("wedding")) return PACKAGE_CURATED_BACKGROUNDS.wedding;
+  if (type.startsWith("newyear")) return PACKAGE_CURATED_BACKGROUNDS.newyear;
+  if (type.startsWith("party") || type.startsWith("birthday") || type === "starter") return PACKAGE_CURATED_BACKGROUNDS.starter;
+  if (type.startsWith("corporate")) return PACKAGE_CURATED_BACKGROUNDS.corporate;
+  if (type.startsWith("mega")) return PACKAGE_CURATED_BACKGROUNDS.mega_bundle;
+  return PACKAGE_CURATED_BACKGROUNDS[type] || PACKAGE_CURATED_BACKGROUNDS.wedding;
 }
 
 // Genel Fallback Teması (Pastel Adaçayı Yeşili)
