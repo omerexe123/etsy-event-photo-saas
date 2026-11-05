@@ -132,7 +132,7 @@ function analyzeExplicitContent(ctx: CanvasRenderingContext2D, width: number, he
       if (bRatio > maxBlockRatio) {
         maxBlockRatio = bRatio;
       }
-      if (bRatio > 0.24) {
+      if (bRatio > 0.80) {
         highDensityBlocks++;
       }
       if (centerIndices.includes(i)) {
@@ -144,18 +144,13 @@ function analyzeExplicitContent(ctx: CanvasRenderingContext2D, width: number, he
     const centralRatio = centralBlocksTotal > 0 ? centralBlocksSkin / centralBlocksTotal : 0;
 
     // Skor hesaplama (0.0 - 1.0)
-    const explicitScore = Math.max(overallSkinRatio, centralRatio * 0.9, maxBlockRatio * 0.7);
+    const explicitScore = Math.max(overallSkinRatio, centralRatio, maxBlockRatio);
 
-    // Kriterler (Çıplaklık / Müstehcenlik kesin eşikleri):
-    // 1. Genel ten oranı %16'dan fazlaysa
-    // 2. VEYA görselin merkezindeki bloklarda ten yoğunluğu %22'yi geçiyorsa
-    // 3. VEYA herhangi bir odak bloğunda ten yoğunluğu %30'u geçiyorsa
-    // 4. VEYA yüksek ten yoğunluklu ( > %24 ) blok sayısı 3 veya üzerindeyse
+    // Düğün, nişan ve parti kıyafetleri (dekolteler, açık kollar, sırt dekolteli elbiseler) %100 SERBEST.
+    // Yalnızca tüm karenin neredeyse tamamını (%85+) kaplayan aşırı çıplaklık engellenir.
     const isExplicit =
-      overallSkinRatio > 0.16 ||
-      centralRatio > 0.22 ||
-      maxBlockRatio > 0.30 ||
-      highDensityBlocks >= 3;
+      (overallSkinRatio >= 0.85 && centralRatio >= 0.80) ||
+      (centralRatio >= 0.90 && highDensityBlocks >= 10);
 
     return { isExplicit, score: Math.round(explicitScore * 100) / 100 };
   } catch {

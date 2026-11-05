@@ -224,8 +224,8 @@ export default function PhotoUploader({
       )}
 
       {errorMsg && (
-        <div className="p-3 rounded-xl bg-rose-500/20 text-rose-200 text-xs font-medium border border-rose-500/30">
-          {errorMsg}
+        <div className="p-4 rounded-2xl bg-red-600 text-white text-xs sm:text-sm font-semibold shadow-lg border border-red-700/50 flex items-center justify-center text-center leading-relaxed">
+          <span>{errorMsg}</span>
         </div>
       )}
 
