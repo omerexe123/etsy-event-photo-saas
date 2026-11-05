@@ -6,7 +6,7 @@ import {
   getPhotosCountSqlite,
   createPhotoSqlite,
 } from "@/utils/db/sqlite";
-import { saveFileLocally } from "@/utils/storage/local";
+import { uploadEventPhoto } from "@/utils/storage";
 import { getPackageConfig } from "@/utils/packages";
 import { PackageType } from "@/types";
 
@@ -135,7 +135,7 @@ export async function POST(
       // Güvenlik koruması: AI/güvenlik filtresinden geçen fotoğraflar doğrudan onaylı ve canlı yayına alınır
       const isApproved = !is_flagged;
 
-      const imageUrl = await saveFileLocally(event.id, file);
+      const { imageUrl } = await uploadEventPhoto({ eventId: event.id, file });
 
       const photoRecord = createPhotoSqlite({
         event_id: event.id,
@@ -203,32 +203,7 @@ export async function POST(
     // Güvenlik koruması: AI/güvenlik filtresinden geçen fotoğraflar doğrudan onaylıdır
     const isApproved = !is_flagged;
 
-    const bucketName = process.env.NEXT_PUBLIC_STORAGE_BUCKET || "event-photos";
-    const fileExt = file.name.split(".").pop() || "webp";
-    const uniqueFileName = `${event.id}/${Date.now()}-${Math.random().toString(36).substring(2, 9)}.${fileExt}`;
-
-    const buffer = Buffer.from(await file.arrayBuffer());
-
-    const { error: uploadErr } = await supabase.storage
-      .from(bucketName)
-      .upload(uniqueFileName, buffer, {
-        contentType: file.type || "image/webp",
-        upsert: false,
-        cacheControl: "31536000",
-      });
-
-    if (uploadErr) {
-      return NextResponse.json(
-        { error: `Storage yükleme hatası: ${uploadErr.message}` },
-        { status: 500 }
-      );
-    }
-
-    const { data: publicUrlData } = supabase.storage
-      .from(bucketName)
-      .getPublicUrl(uniqueFileName);
-
-    const imageUrl = publicUrlData.publicUrl;
+    const { imageUrl } = await uploadEventPhoto({ eventId: event.id, file });
 
     const { data: photoRecord, error: insertErr } = await supabase
       .from("photos")

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient, isSupabaseConfiguredServer } from "@/utils/supabase/server";
 import { getEventBySlugSqlite, updateEventSqlite } from "@/utils/db/sqlite";
-import { saveFileLocally } from "@/utils/storage/local";
+import { uploadEventPhoto } from "@/utils/storage";
 import { getPackageConfig } from "@/utils/packages";
 import { PackageType } from "@/types";
 
@@ -47,7 +47,7 @@ export async function POST(
         );
       }
 
-      const imageUrl = await saveFileLocally(event.id, file);
+      const { imageUrl } = await uploadEventPhoto({ eventId: event.id, file });
 
       const updatedTheme = {
         ...event.theme_settings,
@@ -91,28 +91,7 @@ export async function POST(
       );
     }
 
-    const bucketName = process.env.NEXT_PUBLIC_STORAGE_BUCKET || "event-photos";
-    const fileExt = file.name.split(".").pop() || "jpg";
-    const uniqueFileName = `${event.id}/bg-${Date.now()}.${fileExt}`;
-
-    const buffer = Buffer.from(await file.arrayBuffer());
-
-    const { error: uploadErr } = await supabase.storage
-      .from(bucketName)
-      .upload(uniqueFileName, buffer, {
-        contentType: file.type,
-        upsert: true,
-      });
-
-    if (uploadErr) {
-      return NextResponse.json({ error: `Storage hatası: ${uploadErr.message}` }, { status: 500 });
-    }
-
-    const { data: publicUrlData } = supabase.storage
-      .from(bucketName)
-      .getPublicUrl(uniqueFileName);
-
-    const imageUrl = publicUrlData.publicUrl;
+    const { imageUrl } = await uploadEventPhoto({ eventId: event.id, file });
 
     const currentTheme = typeof event.theme_settings === "object" ? event.theme_settings : {};
     const updatedTheme = {

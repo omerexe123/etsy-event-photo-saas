@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient, isSupabaseConfiguredServer } from "@/utils/supabase/server";
 import { getEventBySlugSqlite, deletePhotoSqlite, updatePhotoStatusSqlite } from "@/utils/db/sqlite";
+import { deleteEventPhoto } from "@/utils/storage";
 
 const useSqlite = process.env.USE_SQLITE === "true";
 
@@ -149,13 +150,8 @@ export async function DELETE(
       return NextResponse.json({ error: "Fotoğraf bulunamadı." }, { status: 404 });
     }
 
-    const bucketName = process.env.NEXT_PUBLIC_STORAGE_BUCKET || "event-photos";
     try {
-      const urlParts = photo.image_url.split(`/${bucketName}/`);
-      if (urlParts.length > 1) {
-        const filePath = urlParts[1];
-        await supabase.storage.from(bucketName).remove([filePath]);
-      }
+      await deleteEventPhoto(photo.image_url);
     } catch (e) {
       console.warn("Storage silme atlandı:", e);
     }
