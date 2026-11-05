@@ -230,8 +230,8 @@ export default function PhotoUploader({
       )}
 
       {successMessage && (
-        <div className="p-3 rounded-xl bg-emerald-500/20 text-emerald-200 text-xs font-medium flex items-center justify-center gap-1.5 border border-emerald-500/30">
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
+        <div className="p-4 rounded-2xl bg-emerald-600 text-white text-xs sm:text-sm font-semibold shadow-lg border border-emerald-700/50 flex items-center justify-center gap-2 text-center leading-relaxed">
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-white" />
           <span>{successMessage}</span>
         </div>
       )}
